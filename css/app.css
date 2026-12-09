@@ -399,7 +399,7 @@ button.linha:active, a.linha:active { background: rgba(255, 255, 255, .06); }
 .xadrez .mira::before, .damas .mira::before { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px #fff; background: rgba(255, 255, 255, .06); }
 .minha-vez .xadrez, .minha-vez .damas { touch-action: none; }
 .peca-el.origem { opacity: .25; }
-.peca-arrastada { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; transform-origin: center; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .7)); will-change: transform; }
+.peca-arrastada { display: block; box-sizing: border-box; position: fixed; left: 0; top: 0; margin: 0; z-index: 1000; pointer-events: none; transform-origin: center; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .7)); will-change: transform; }
 .xadrez .xeque::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, rgba(255, 255, 255, .55), transparent 70%); animation: pulsar 1s ease-in-out infinite; }
 .xadrez .alvo, .damas .alvo {
   position: absolute; width: 30%; height: 30%; border-radius: 50%; background: rgba(255, 255, 255, .55);
