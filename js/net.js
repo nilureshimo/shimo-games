@@ -45,7 +45,11 @@ async function lerGist() {
     },
   ];
   for (const rota of rotas) {
-    try { return (await rota()).url || null; } catch { /* tenta a próxima */ }
+    try {
+      const url = (await rota()).url || null;
+      // só aceita endereço de túnel (https) ou da rede local: nada de mandar o login pra outro lugar
+      return url && /^(https:\/\/[a-z0-9-]+\.trycloudflare\.com|https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(url) ? url : null;
+    } catch { /* tenta a próxima */ }
   }
   throw new Error('sem-gist');
 }
