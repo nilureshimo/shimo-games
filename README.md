@@ -1,6 +1,6 @@
 # Shimo Games
 
-Jogo web (HTML/CSS/JS puro) com app Android. Este repositório é a parte
+Aplicativo Android do Shimo Games. O site neste endereço é só a página de download; jogar é pelo app. Este repositório é a parte
 **pública** do projeto: a página de download, o código do app e os APKs
 prontos para instalar.
 
@@ -38,9 +38,9 @@ prontos para instalar.
 
 1. O código-fonte do jogo mora no **shimo-lab** (repo privado, roda no
    celular via Termux).
-2. O comando de publicar o site do shimo-lab sincroniza o jogo para cá:
-   atualiza a página de download e copia o jogo para `app/www/`, e faz o
-   commit/push neste repo.
+2. Publicar atualização do app pelo shimo-lab sincroniza o jogo para cá:
+   copia `games/public/` para `app/www/` e faz o commit/push neste repo
+   (a página de download da raiz não é tocada).
 3. Push na `main` mexendo em `app/**` dispara o workflow
    **Build APK** (`.github/workflows/build-apk.yml`), que:
    - instala Node 20 + JDK 17, roda `npm install` e gera o projeto
@@ -63,11 +63,11 @@ O app em si é o jogo web dentro de um WebView (Capacitor), servido de
 dentro do APK (`webDir: "www"`, esquema `https`). Não há `server.url`:
 o
 jogo não é carregado de um site remoto, só conversa com o servidor do
-jogo pela rede, como a versão web fazia.
+jogo pela rede, Contas, senhas e dados ficam no servidor no Termux, como sempre.
 
 ## Como publicar uma nova versão
 
-Normalmente é automático: publicar o site pelo shimo-lab (que sincroniza
+Normalmente é automático: publicar atualização do app pelo shimo-lab (que sincroniza
 `app/www/`) já dispara o build e a release nova.
 
 Para gerar um APK sem mudar o jogo (ex.: testar o workflow, ou depois de
