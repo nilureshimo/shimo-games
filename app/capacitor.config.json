@@ -1,0 +1,9 @@
+{
+  "appId": "com.nilureshimo.shimogames",
+  "appName": "Shimo Games",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "server": {
+    "androidScheme": "https"
+  }
+}
