@@ -1,0 +1,428 @@
+name: Build APK
+
+# Compila o APK do Shimo Games e publica como GitHub Release.
+#
+# O projeto nativo android/ NÃO é commitado neste repo: ele é gerado
+# aqui no CI com `npx cap add android` a cada build, a partir de
+# app/capacitor.config.json + app/www/ (cópia do jogo sincronizada
+# pelo shimo-lab). Ícones, versão e assinatura também são aplicados
+# só aqui, sobre o projeto recém-gerado.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/build-apk.yml"
+  workflow_dispatch:
+
+# Necessário para criar a release e subir o APK com o GITHUB_TOKEN.
+permissions:
+  contents: write
+
+# Um build por vez; um push novo espera o atual terminar em vez de
+# cancelá-lo (evita release publicada pela metade / tag duplicada).
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Compilar APK e publicar release
+    runs-on: ubuntu-latest
+    env:
+      # versionCode precisa crescer a cada APK novo para o Android
+      # aceitar a atualização por cima; run_number faz isso sozinho.
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: 1.0.${{ github.run_number }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          # Sem package-lock neste repo; o cache é chaveado pelo
+          # package.json e o install é `npm install` (não `npm ci`).
+          cache-dependency-path: app/package.json
+
+      - name: Setup Java (Temurin 21)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          # Capacitor 7 pede JDK 17+; 21 é o JDK que vem com o Android
+          # Studio atual e roda o Gradle/AGP gerado sem problema.
+          java-version: "21"
+
+      - name: Setup Python (para gerar ícones com Pillow)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependências e gerar projeto Android
+        working-directory: app
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install
+          # android/ não é commitado: nasce aqui, limpo, a cada build.
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+
+      - name: Garantir ícone-fonte em app/www/img/
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Na primeira cópia do jogo podem ter vindo só arquivos de
+          # texto; nesse caso usa o ícone que já existe na raiz do repo.
+          if [ ! -f app/www/img/icone-512.png ]; then
+            if [ -f img/icone-512.png ]; then
+              mkdir -p app/www/img
+              cp img/icone-512.png app/www/img/icone-512.png
+              echo "Ícone copiado de img/icone-512.png (raiz) para app/www/img/"
+            else
+              echo "::error::icone-512.png não encontrado nem em app/www/img/ nem em img/ na raiz do repo."
+              exit 1
+            fi
+          fi
+
+      - name: Gerar ícones (mipmaps) e splash
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet pillow
+          python3 <<'PY'
+          import glob
+          import os
+          from PIL import Image, ImageDraw
+
+          SRC = "app/www/img/icone-512.png"
+          RES = "app/android/app/src/main/res"
+
+          icon = Image.open(SRC).convert("RGBA")
+          # Recorta para quadrado (centro) se a fonte não for quadrada.
+          w, h = icon.size
+          if w != h:
+              side = min(w, h)
+              left = (w - side) // 2
+              top = (h - side) // 2
+              icon = icon.crop((left, top, left + side, top + side))
+
+          def resized(size):
+              return icon.resize((size, size), Image.LANCZOS)
+
+          def round_icon(size):
+              img = resized(size)
+              mask = Image.new("L", (size, size), 0)
+              ImageDraw.Draw(mask).ellipse((0, 0, size, size), fill=255)
+              img.putalpha(mask)
+              return img
+
+          def foreground_icon(size):
+              # Adaptive icon: o Android recorta as bordas conforme o
+              # formato do launcher, então o desenho vai a ~72% do
+              # canvas, centralizado sobre fundo transparente. O fundo
+              # vem de @color/ic_launcher_background.
+              canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+              inner = max(1, round(size * 0.72))
+              offset = (size - inner) // 2
+              canvas.alpha_composite(resized(inner), (offset, offset))
+              return canvas
+
+          sizes = {
+              "mdpi": 48,
+              "hdpi": 72,
+              "xhdpi": 96,
+              "xxhdpi": 144,
+              "xxxhdpi": 192,
+          }
+          for density, size in sizes.items():
+              folder = os.path.join(RES, f"mipmap-{density}")
+              os.makedirs(folder, exist_ok=True)
+              resized(size).save(os.path.join(folder, "ic_launcher.png"))
+              round_icon(size).save(os.path.join(folder, "ic_launcher_round.png"))
+              foreground_icon(size).save(
+                  os.path.join(folder, "ic_launcher_foreground.png")
+              )
+              print(f"mipmap-{density}: {size}x{size} (launcher, round, foreground)")
+
+          # Adaptive icon (Android 8+): garante que o XML exista e
+          # referencie o foreground gerado acima + a cor de fundo.
+          adaptive = (
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+              '    <background android:drawable="@color/ic_launcher_background"/>\n'
+              '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+              "</adaptive-icon>\n"
+          )
+          anydpi = os.path.join(RES, "mipmap-anydpi-v26")
+          os.makedirs(anydpi, exist_ok=True)
+          for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+              with open(os.path.join(anydpi, name), "w", encoding="utf-8") as f:
+                  f.write(adaptive)
+          print("mipmap-anydpi-v26: ic_launcher.xml e ic_launcher_round.xml escritos")
+
+          # Cor de fundo do adaptive icon: cria se o template não tiver
+          # (preto, combinando com o backgroundColor do app). Se já
+          # existir, mantém a do template.
+          values_dir = os.path.join(RES, "values")
+          os.makedirs(values_dir, exist_ok=True)
+          bg_file = os.path.join(values_dir, "ic_launcher_background.xml")
+          if not os.path.exists(bg_file):
+              with open(bg_file, "w", encoding="utf-8") as f:
+                  f.write(
+                      '<?xml version="1.0" encoding="utf-8"?>\n'
+                      "<resources>\n"
+                      '    <color name="ic_launcher_background">#000000</color>\n'
+                      "</resources>\n"
+                  )
+              print("values/ic_launcher_background.xml criado (#000000)")
+
+          # Splash: fundo preto com o ícone centralizado. Sobrescreve
+          # todo splash.png que o template gerou (drawable, drawable-port-*,
+          # drawable-land-*), mantendo as dimensões de cada um. Se o
+          # template não tiver nenhum, cria um drawable/splash.png.
+          def splash(width, height):
+              canvas = Image.new("RGBA", (width, height), (0, 0, 0, 255))
+              side = max(1, round(min(width, height) * 0.4))
+              canvas.alpha_composite(
+                  resized(side), ((width - side) // 2, (height - side) // 2)
+              )
+              return canvas
+
+          existing = sorted(glob.glob(os.path.join(RES, "drawable*", "splash.png")))
+          if existing:
+              for path in existing:
+                  with Image.open(path) as old:
+                      width, height = old.size
+                  splash(width, height).save(path)
+                  print(f"splash atualizado: {path} ({width}x{height})")
+          else:
+              folder = os.path.join(RES, "drawable")
+              os.makedirs(folder, exist_ok=True)
+              path = os.path.join(folder, "splash.png")
+              splash(1080, 1920).save(path)
+              print(f"splash criado: {path} (1080x1920)")
+          PY
+
+      - name: Sincronizar jogo (www) com o projeto Android
+        working-directory: app
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx cap sync android
+
+      - name: Aplicar versão (versionCode/versionName) no build.gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          import os
+          import re
+          import sys
+
+          path = "app/android/app/build.gradle"
+          with open(path, encoding="utf-8") as f:
+              text = f.read()
+
+          # Template do Capacitor 7 gera `versionCode 1` e
+          # `versionName "1.0"` dentro de defaultConfig.
+          text, n_code = re.subn(
+              r"versionCode\s+\d+",
+              f"versionCode {os.environ['VERSION_CODE']}",
+              text,
+              count=1,
+          )
+          text, n_name = re.subn(
+              r'versionName\s+"[^"]*"',
+              f'versionName "{os.environ["VERSION_NAME"]}"',
+              text,
+              count=1,
+          )
+          if n_code != 1 or n_name != 1:
+              sys.exit(
+                  f"::error::Não achei versionCode/versionName em {path} "
+                  f"(trocas: code={n_code}, name={n_name}). "
+                  "O formato do template pode ter mudado."
+              )
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(text)
+          print(
+              f"Versão aplicada: versionCode {os.environ['VERSION_CODE']}, "
+              f"versionName {os.environ['VERSION_NAME']}"
+          )
+          PY
+
+      - name: Checar secrets de assinatura
+        id: signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Só testa se existem; nunca imprime os valores.
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] \
+             && [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] \
+             && [ -n "${ANDROID_KEY_ALIAS:-}" ] \
+             && [ -n "${ANDROID_KEY_PASSWORD:-}" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Secrets de assinatura presentes: build release assinado."
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Secrets de assinatura ausentes/incompletos: build debug temporário."
+          fi
+
+      - name: Compilar APK release (assinado)
+        id: build_release
+        if: steps.signing.outputs.available == 'true'
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Keystore decodificada fora do repo, apagada ao sair do step.
+          KEYSTORE_PATH="$RUNNER_TEMP/shimo-release.keystore"
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          export ANDROID_KEYSTORE_PATH="$KEYSTORE_PATH"
+
+          # Injeta signingConfigs.release no build.gradle gerado. As
+          # senhas são lidas pelo Gradle de variáveis de ambiente
+          # (System.getenv) — nenhum valor de secret é escrito em arquivo.
+          python3 <<'PY'
+          import re
+          import sys
+
+          path = "app/android/app/build.gradle"
+          with open(path, encoding="utf-8") as f:
+              text = f.read()
+
+          if "signingConfigs" in text:
+              sys.exit(f"::error::{path} já contém signingConfigs; abortando por segurança.")
+
+          signing = (
+              "    signingConfigs {\n"
+              "        release {\n"
+              '            storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))\n'
+              '            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")\n'
+              '            keyAlias System.getenv("ANDROID_KEY_ALIAS")\n'
+              '            keyPassword System.getenv("ANDROID_KEY_PASSWORD")\n'
+              "        }\n"
+              "    }\n"
+          )
+          text, n_block = re.subn(
+              r"(?m)^(\s*)buildTypes\s*\{",
+              signing + r"\1buildTypes {",
+              text,
+              count=1,
+          )
+          text, n_use = re.subn(
+              r"(buildTypes\s*\{\s*release\s*\{)",
+              r"\1\n            signingConfig signingConfigs.release",
+              text,
+              count=1,
+          )
+          if n_block != 1 or n_use != 1:
+              sys.exit(
+                  f"::error::Não consegui injetar a assinatura em {path} "
+                  f"(bloco={n_block}, uso={n_use}). "
+                  "O formato do template pode ter mudado."
+              )
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(text)
+          print("signingConfigs.release injetado (senhas via System.getenv).")
+          PY
+
+          cd app/android
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/shimo-games.apk"
+          echo "build_type=release" >> "$GITHUB_OUTPUT"
+
+      - name: Compilar APK debug (sem secrets de assinatura)
+        id: build_debug
+        if: steps.signing.outputs.available != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd app/android
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/shimo-games.apk"
+          echo "build_type=debug" >> "$GITHUB_OUTPUT"
+
+      - name: Registrar tipo do build
+        id: build_info
+        shell: bash
+        env:
+          RELEASE_TYPE: ${{ steps.build_release.outputs.build_type }}
+          DEBUG_TYPE: ${{ steps.build_debug.outputs.build_type }}
+        run: |
+          set -euo pipefail
+          BUILD_TYPE="${RELEASE_TYPE:-$DEBUG_TYPE}"
+          if [ -z "$BUILD_TYPE" ]; then
+            echo "::error::Nenhum step de build produziu APK."
+            exit 1
+          fi
+          test -s shimo-games.apk
+          echo "build_type=$BUILD_TYPE" >> "$GITHUB_OUTPUT"
+          echo "Tipo do build: $BUILD_TYPE"
+          ls -lh shimo-games.apk
+          {
+            echo "### Shimo Games $VERSION_NAME"
+            echo ""
+            echo "- Tipo do build: **$BUILD_TYPE**"
+            echo "- versionCode: $VERSION_CODE"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar GitHub Release com o APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_TYPE: ${{ steps.build_info.outputs.build_type }}
+        run: |
+          set -euo pipefail
+          TAG="v$VERSION_NAME"
+          TITLE="Shimo Games $VERSION_NAME"
+          NOTES="$RUNNER_TEMP/release-notes.md"
+
+          cat > "$NOTES" <<EOF
+          APK do **Shimo Games** para Android, gerado automaticamente pelo GitHub Actions a partir do código deste repositório.
+
+          ## Como instalar
+
+          1. Baixe o arquivo **shimo-games.apk** aqui embaixo (em *Assets*).
+          2. Abra o arquivo no celular e confirme a instalação (o Android pode pedir para permitir instalar apps do navegador/gerenciador de arquivos).
+          3. Pronto: o jogo abre pelo ícone **Shimo Games**. Ele precisa de internet e encontra o servidor do jogo sozinho.
+
+          Para atualizar, é só baixar o APK da release mais nova e instalar por cima — seus dados do jogo ficam.
+          EOF
+
+          if [ "$BUILD_TYPE" = "debug" ]; then
+            cat >> "$NOTES" <<'EOF'
+
+          > **Aviso:** esta versão foi assinada com a chave de debug temporária (a chave oficial de release ainda não foi configurada). Como essa chave é gerada no servidor de build, ela pode mudar de uma versão para outra: se a atualização por cima falhar, desinstale o app e instale esta versão do zero. O mesmo vale quando a assinatura oficial entrar.
+          EOF
+          fi
+
+          # Idempotente: num re-run do mesmo run_number a tag já existe,
+          # então só atualiza título/notas e troca o asset (--clobber).
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG já existe; atualizando asset e notas."
+            gh release edit "$TAG" --title "$TITLE" --notes-file "$NOTES"
+            gh release upload "$TAG" shimo-games.apk --clobber
+          else
+            gh release create "$TAG" shimo-games.apk \
+              --title "$TITLE" \
+              --notes-file "$NOTES" \
+              --target "$GITHUB_SHA"
+          fi
+          gh release view "$TAG"
