@@ -17,7 +17,6 @@ export const estado = {
   // conectando | conectado | reconectando | sem-internet | servidor-desligado | inacessivel
   faseConexao: 'conectando',
   mensagemConexao: 'Conectando...',
-  rotuloConexao: 'Conectando...', // texto curto da pílula no topo
   detalheConexao: '',
   tentativasConexao: 0,
   enderecoEm: null, // quando o endereço atual foi publicado no gist
@@ -32,19 +31,9 @@ export function ao(tipo, fn) {
   eventos.get(tipo).push(fn);
 }
 
-const ROTULO = {
-  conectando: 'Conectando...',
-  reconectando: 'Reconectando...',
-  'sem-internet': 'Sem internet — toque pra tentar',
-  'servidor-desligado': 'Servidor desligado — toque pra tentar',
-  inacessivel: 'Sem conexão — toque pra tentar',
-  conectado: '',
-};
-
 function definirFase(fase, mensagem, detalhe = '') {
   estado.faseConexao = fase;
   estado.mensagemConexao = mensagem;
-  estado.rotuloConexao = ROTULO[fase] ?? mensagem;
   estado.detalheConexao = detalhe;
   estado.servidorDesligado = fase === 'servidor-desligado';
   mudou('conexao');
@@ -163,8 +152,6 @@ let salaQuerida = null; // a sala que a tela quer ver (pra voltar nela ao recone
 let timer = null;
 let prazoWs = null;
 let forcarDescoberta = false; // "Tentar de novo" sempre reconsulta o gist
-let abertoEm = 0; // quando a conexão atual abriu
-let timerEstavel = null; // só zera as falhas depois de um tempo conectado de verdade
 
 function agendar(ms) {
   clearTimeout(timer);
@@ -217,17 +204,9 @@ export async function conectar() {
   // túnel morto às vezes nem recusa: só fica pendurado. Dá prazo e desiste.
   prazoWs = setTimeout(() => { if (atual.readyState === 0) atual.close(); }, 10_000);
   atual.onopen = () => {
-    if (atual !== ws) { try { atual.close(); } catch { /* socket velho */ } return; }
     clearTimeout(prazoWs);
-    abertoEm = Date.now();
-    // NÃO zera as falhas aqui: se a conexão abre e cai em seguida (túnel
-    // instável, servidor reiniciando), zerar fazia o app ficar em
-    // "Reconectando..." pra sempre, sem nunca dizer que está sem conexão.
-    // Só conta como recuperado depois de 10s conectado sem cair.
-    clearTimeout(timerEstavel);
-    timerEstavel = setTimeout(() => {
-      if (ws === atual && atual.readyState === 1) { tentativas = 0; estado.tentativasConexao = 0; }
-    }, 10_000);
+    tentativas = 0;
+    estado.tentativasConexao = 0;
     estado.conectado = true;
     definirFase('conectado', '');
     atual.send(JSON.stringify({ t: 'ola', sessao: sessao() }));
@@ -236,23 +215,13 @@ export async function conectar() {
     fila = [];
   };
   atual.onmessage = (ev) => {
-    if (atual !== ws) return;
     let m;
     try { m = JSON.parse(ev.data); } catch { return; }
     receber(m);
   };
   atual.onclose = () => {
-    // fechamento de socket velho (ex.: o anterior ao "Tentar de novo") não
-    // pode derrubar o estado da conexão nova, senão fica "Reconectando..."
-    // pra sempre mesmo com o socket novo aberto.
-    if (atual !== ws) return;
     if (atual.ignorarFechamento) return; // fechado pelo "Tentar de novo"
     clearTimeout(prazoWs);
-    clearTimeout(timerEstavel);
-    // ficou conectado um bom tempo e caiu: é uma queda nova, começa do zero.
-    // Caiu logo depois de abrir: é a mesma instabilidade, soma a falha.
-    if (abertoEm && Date.now() - abertoEm >= 10_000) tentativas = 0;
-    abertoEm = 0;
     if (ws === atual) ws = null;
     estado.conectado = false;
     tentativas++;

@@ -14,9 +14,6 @@ import perfil from './telas/perfil.js';
 import solo from './telas/solo.js';
 
 const app = document.getElementById('app');
-// No aplicativo a tela vai até as bordas e o Android nem sempre informa a
-// área segura: a classe liga um respiro mínimo no topo/embaixo (ver CSS).
-if (window.Capacitor?.isNativePlatform?.()) document.documentElement.classList.add('no-app');
 
 // ───────── cara de app: sem zoom, sem menu de segurar, sem puxar pra recarregar ─────────
 document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
@@ -134,21 +131,13 @@ function desenharAbas(ativa) {
 // ───────── estado → telas ─────────
 
 let barra;
-let barraTimer = null;
 assinar((motivo) => {
   if (motivo === 'conexao') {
     barra ||= Object.assign(document.body.appendChild(document.createElement('div')), { className: 'conexao' });
-    barra.textContent = estado.rotuloConexao || 'Reconectando...';
-    barra.title = estado.detalheConexao || 'Toque pra tentar de novo';
+    barra.textContent = estado.mensagemConexao || 'Reconectando...';
+    barra.title = 'Toque pra tentar de novo';
     barra.onclick = () => tentarDeNovo();
-    // queda rápida que se resolve sozinha nem aparece; problema de verdade
-    // (sem conexão/servidor desligado) aparece na hora e fica estável.
-    clearTimeout(barraTimer);
-    const mostrar = !estado.conectado && estado.pronto;
-    const problema = ['sem-internet', 'servidor-desligado', 'inacessivel'].includes(estado.faseConexao);
-    if (mostrar && problema) barra.classList.add('on');
-    else if (mostrar) barraTimer = setTimeout(() => barra.classList.toggle('on', !estado.conectado && estado.pronto), 1500);
-    else barra.classList.remove('on');
+    barra.classList.toggle('on', !estado.conectado && estado.pronto);
     // ainda nem entrou: a tela de carregamento já explica o motivo com botão
     if (!estado.pronto) carregando();
     return;
