@@ -28,6 +28,49 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Fundo: grade fina + brilho vindo de baixo.
+   Fixo atrás de tudo, sem interceptar toque/clique. */
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  background-position: center bottom;
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0) 82%);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0) 82%);
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(90% 55% at 50% 118%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.12) 42%, rgba(255, 255, 255, 0) 72%),
+    radial-gradient(55% 34% at 50% 112%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 70%);
+}
+
+.particulas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.topo,
+main,
+.rodape {
+  position: relative;
+  z-index: 1;
+}
+
 a {
   color: inherit;
 }
@@ -78,8 +121,7 @@ a {
 }
 
 .marca-icone {
-  border: 1px solid var(--contorno);
-  border-radius: 10px;
+  border-radius: 9px;
 }
 
 .topo-link {
@@ -110,11 +152,10 @@ main {
   border-radius: 20px;
   background:
     radial-gradient(560px 300px at 50% -80px, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 70%),
-    var(--superficie);
+    rgba(0, 0, 0, 0.42);
 }
 
 .hero-icone {
-  border: 1px solid var(--contorno-forte);
   border-radius: 24px;
 }
 
@@ -342,8 +383,7 @@ main {
 }
 
 .rodape img {
-  border: 1px solid var(--contorno);
-  border-radius: 7px;
+  border-radius: 6px;
 }
 
 .rodape p {

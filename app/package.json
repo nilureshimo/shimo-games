@@ -4,6 +4,8 @@
   "private": true,
   "description": "App Android do Shimo Games (Capacitor envolvendo o jogo web em www/)",
   "scripts": {
+    "postinstall": "node gerar-icone.js",
+    "icone": "node gerar-icone.js",
     "add-android": "cap add android",
     "sync": "cap sync android",
     "open-android": "cap open android"

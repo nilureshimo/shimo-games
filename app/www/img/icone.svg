@@ -1,5 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="titulo">
   <title id="titulo">Shimo Games</title>
   <rect width="512" height="512" fill="#000000"/>
-  <text x="256" y="330" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="220" font-weight="800" letter-spacing="-10" fill="#ffffff">SG</text>
+  <!-- SG desenhado como vetor proprio (sem fonte): traco grosso, cantos
+       cortados e leve inclinacao. Apenas as letras brancas no fundo preto. -->
+  <g transform="matrix(1 0 -0.07 1 17.92 0)" fill="none" stroke="#ffffff" stroke-width="54" stroke-linecap="butt" stroke-linejoin="round">
+    <path d="M222 172 H128 L104 228 L196 284 L220 340 H112"/>
+    <path d="M408 196 L372 160 H312 L272 200 V312 L312 352 H376 L412 316 V268 H344"/>
+  </g>
 </svg>
