@@ -2,11 +2,21 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://api.github.com; object-src 'none'; base-uri 'self'">
-  <meta name="description" content="Baixe o Shimo Games para Android: xadrez, damas, batalha naval e cobrinha para jogar com amigos.">
-  <meta name="theme-color" content="#000000">
   <title>Shimo Games — Baixar o aplicativo</title>
+  <meta name="description" content="Baixe o Shimo Games para Android: xadrez, damas, batalha naval e cobrinha para jogar com amigos. Grátis, direto no celular.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Shimo Games">
+  <meta property="og:title" content="Shimo Games — Baixar o aplicativo">
+  <meta property="og:description" content="Xadrez, damas, batalha naval e cobrinha para jogar com amigos. Baixe grátis para Android.">
+  <meta property="og:url" content="https://nilureshimo.github.io/shimo-games/">
+  <meta property="og:image" content="https://nilureshimo.github.io/shimo-games/assets/icone.svg">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Shimo Games — Baixar o aplicativo">
+  <meta name="twitter:description" content="Xadrez, damas, batalha naval e cobrinha para jogar com amigos. Baixe grátis para Android.">
+  <meta name="twitter:image" content="https://nilureshimo.github.io/shimo-games/assets/icone.svg">
   <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/download.css">
   <script src="assets/download.js" defer></script>
@@ -14,109 +24,203 @@
 <body>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 
+  <div class="fundo" aria-hidden="true">
+    <div class="fundo-grade"></div>
+    <div class="fundo-brilho"></div>
+    <canvas id="particulas"></canvas>
+  </div>
+
   <header class="topo">
     <a class="marca" href="./" aria-label="Shimo Games — página inicial">
-      <img class="marca-icone" src="assets/icone.svg" alt="" width="36" height="36">
+      <img class="marca-icone" src="assets/icone.svg" alt="" width="34" height="34">
       <span>Shimo Games</span>
     </a>
-    <a class="topo-link" href="#instalar">Como instalar</a>
+    <nav class="topo-nav" aria-label="Seções da página">
+      <a href="#jogos">Jogos</a>
+      <a href="#instalar">Como instalar</a>
+      <a class="topo-baixar" href="https://github.com/nilureshimo/shimo-games/releases/latest/download/shimo-games.apk">Baixar</a>
+    </nav>
   </header>
 
   <main id="conteudo">
     <section class="hero" aria-labelledby="titulo">
-      <img class="hero-icone" src="assets/icone.svg" alt="Ícone do Shimo Games" width="112" height="112">
-      <h1 id="titulo">Shimo Games</h1>
-      <p class="hero-frase">Jogos para jogar com amigos, direto do celular.</p>
+      <div class="hero-texto">
+        <p class="hero-selo"><span class="hero-selo-ponto" aria-hidden="true"></span> Android · Grátis · Feito pra jogar com amigos</p>
 
-      <a
-        id="botao-download"
-        class="botao-download"
-        href="https://github.com/nilureshimo/shimo-games/releases/latest/download/shimo-games.apk"
-        aria-label="Baixar o aplicativo Shimo Games para Android (arquivo APK)"
-      >
-        <svg class="botao-icone" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
-          <path d="M12 3v11m0 0 4.5-4.5M12 14 7.5 9.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <svg class="hero-sg" viewBox="0 0 512 512" role="img" aria-label="SG, símbolo do Shimo Games">
+          <g transform="matrix(1 0 -0.07 1 17.92 0)" fill="none" stroke="#ffffff" stroke-width="54" stroke-linecap="butt" stroke-linejoin="round">
+            <path d="M222 172 H128 L104 228 L196 284 L220 340 H112"/>
+            <path d="M408 196 L372 160 H312 L272 200 V312 L312 352 H376 L412 316 V268 H344"/>
+          </g>
         </svg>
-        <span>Baixar o aplicativo</span>
-      </a>
 
-      <p id="info-versao" class="info-versao" aria-live="polite">Versão mais recente para Android</p>
-      <p class="hero-nota">Arquivo APK para Android. Grátis, sem anúncios e sem rastreamento nesta página.</p>
+        <h1 id="titulo">Shimo Games</h1>
+        <p class="hero-frase">Xadrez, damas, batalha naval e cobrinha.<br>Desafie os amigos, direto do celular.</p>
+
+        <div class="hero-acoes">
+          <a
+            id="botao-download"
+            class="botao-download"
+            href="https://github.com/nilureshimo/shimo-games/releases/latest/download/shimo-games.apk"
+            aria-label="Baixar o aplicativo Shimo Games para Android (arquivo APK)"
+          >
+            <svg class="botao-icone" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+              <path d="M12 3v11m0 0 4.5-4.5M12 14 7.5 9.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Baixar o aplicativo</span>
+          </a>
+          <p id="info-versao" class="info-versao" aria-live="polite">Versão mais recente · cerca de 4 MB</p>
+        </div>
+
+        <ul class="hero-infos">
+          <li>Sem anúncios</li>
+          <li>Conta e ranking salvos</li>
+          <li>Convites e chat da sala</li>
+        </ul>
+      </div>
+
+      <div class="hero-celular" aria-hidden="true">
+        <div class="celular">
+          <div class="celular-tela">
+            <svg class="celular-sg" viewBox="0 0 512 512">
+              <g transform="matrix(1 0 -0.07 1 17.92 0)" fill="none" stroke="#ffffff" stroke-width="54" stroke-linecap="butt" stroke-linejoin="round">
+                <path d="M222 172 H128 L104 228 L196 284 L220 340 H112"/>
+                <path d="M408 196 L372 160 H312 L272 200 V312 L312 352 H376 L412 316 V268 H344"/>
+              </g>
+            </svg>
+            <p class="celular-titulo">Shimo Games</p>
+            <p class="celular-sub">Entre na sua conta pra jogar.</p>
+            <div class="celular-botao">Entrar</div>
+            <ul class="celular-jogos">
+              <li><span>Xadrez</span><em>Multijogador</em></li>
+              <li><span>Damas</span><em>Multijogador</em></li>
+              <li><span>Batalha naval</span><em>Multijogador</em></li>
+              <li><span>Cobrinha</span><em>Solo</em></li>
+            </ul>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="secao" aria-labelledby="titulo-jogos">
-      <h2 id="titulo-jogos">Os jogos</h2>
-      <p class="secao-intro">Três jogos para desafiar os amigos e um clássico para jogar sozinho — com convites, chat da sala, ranking e perfis.</p>
+    <section class="secao revelar" id="jogos" aria-labelledby="titulo-jogos">
+      <p class="secao-etiqueta">Os jogos</p>
+      <h2 id="titulo-jogos">Quatro clássicos,<br>uma turma só.</h2>
+      <p class="secao-intro">Três jogos pra desafiar os amigos e um pra bater recorde sozinho — com convites, chat da sala, ranking e perfis.</p>
 
       <ul class="jogos">
         <li class="cartao">
-          <span class="cartao-simbolo" aria-hidden="true">&#9822;</span>
+          <span class="cartao-icone" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 10h6v5h6v-5h6v9l-3 4v11h4v6H14v-6h4V23l-3-4z"/>
+              <path d="M18 29h12"/>
+            </svg>
+          </span>
           <h3>Xadrez</h3>
           <p>Partidas completas contra um amigo, com as regras de verdade.</p>
           <span class="cartao-tipo">Multijogador</span>
         </li>
         <li class="cartao">
-          <span class="cartao-simbolo" aria-hidden="true">&#9922;</span>
+          <span class="cartao-icone" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="19" cy="19" r="10"/>
+              <circle cx="19" cy="19" r="4.5"/>
+              <path d="M31.5 27.5a10 10 0 1 1-4-12.6"/>
+            </svg>
+          </span>
           <h3>Damas</h3>
           <p>O clássico de capturar peças, em partidas rápidas entre amigos.</p>
           <span class="cartao-tipo">Multijogador</span>
         </li>
         <li class="cartao">
-          <span class="cartao-simbolo" aria-hidden="true">&#8857;</span>
+          <span class="cartao-icone" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="30" height="30" rx="3"/>
+              <path d="M19 9v30M29 9v30M9 19h30M9 29h30" stroke-width="1.4" opacity=".45"/>
+              <path d="M14 34l5-8 5 8zM29 14h6M32 11v6"/>
+            </svg>
+          </span>
           <h3>Batalha naval</h3>
           <p>Esconda sua frota, mire no tabuleiro do amigo e afunde os navios dele.</p>
           <span class="cartao-tipo">Multijogador</span>
         </li>
         <li class="cartao">
-          <span class="cartao-simbolo" aria-hidden="true">&#8767;</span>
+          <span class="cartao-icone" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 36h14a6 6 0 0 0 0-12H18a6 6 0 0 1 0-12h12"/>
+              <circle cx="36" cy="12" r="3.2" fill="currentColor" stroke="none"/>
+              <circle cx="10" cy="36" r="2" fill="currentColor" stroke="none"/>
+            </svg>
+          </span>
           <h3>Cobrinha</h3>
-          <p>O joguinho da cobrinha para bater seu recorde quando estiver sozinho.</p>
+          <p>O joguinho da cobrinha pra bater seu recorde quando estiver sozinho.</p>
           <span class="cartao-tipo">Solo</span>
         </li>
       </ul>
+
+      <ul class="recursos">
+        <li><strong>Convites</strong><span>Chame um amigo pra sala em segundos.</span></li>
+        <li><strong>Chat da sala</strong><span>Provocação faz parte do jogo.</span></li>
+        <li><strong>Ranking</strong><span>Quem manda na turma, em números.</span></li>
+        <li><strong>Perfis</strong><span>Sua conta e seu histórico, salvos.</span></li>
+      </ul>
     </section>
 
-    <section class="secao" id="instalar" aria-labelledby="titulo-instalar">
-      <h2 id="titulo-instalar">Como instalar</h2>
+    <section class="secao revelar" id="instalar" aria-labelledby="titulo-instalar">
+      <p class="secao-etiqueta">Como instalar</p>
+      <h2 id="titulo-instalar">Três passos<br>e você está jogando.</h2>
 
       <ol class="passos">
         <li class="passo">
-          <span class="passo-numero" aria-hidden="true">1</span>
-          <div>
-            <h3>Baixe o APK</h3>
-            <p>Toque no botão <strong>“Baixar o aplicativo”</strong> aqui em cima e aguarde o download terminar.</p>
-          </div>
+          <span class="passo-numero" aria-hidden="true">01</span>
+          <h3>Baixe o APK</h3>
+          <p>Toque em <strong>Baixar o aplicativo</strong> e aguarde o download terminar. São só cerca de 4 MB.</p>
         </li>
         <li class="passo">
-          <span class="passo-numero" aria-hidden="true">2</span>
-          <div>
-            <h3>Permita a instalação</h3>
-            <p>Abra o arquivo baixado. Como o app vem de fora da Play Store, o Android vai pedir permissão para instalar de fontes desconhecidas — é só permitir para concluir.</p>
-          </div>
+          <span class="passo-numero" aria-hidden="true">02</span>
+          <h3>Permita a instalação</h3>
+          <p>Abra o arquivo baixado. Como o app vem de fora da Play Store, o Android pede permissão pra instalar — é só permitir.</p>
         </li>
         <li class="passo">
-          <span class="passo-numero" aria-hidden="true">3</span>
-          <div>
-            <h3>Entre com a sua conta</h3>
-            <p>Abra o Shimo Games e entre com a mesma conta de sempre: seus amigos, seu perfil e seu ranking continuam os mesmos.</p>
-          </div>
+          <span class="passo-numero" aria-hidden="true">03</span>
+          <h3>Entre com a sua conta</h3>
+          <p>Abra o Shimo Games e entre com a mesma conta de sempre: amigos, perfil e ranking continuam os mesmos.</p>
         </li>
       </ol>
 
       <div class="aviso" role="note" aria-label="Aviso sobre o servidor">
-        <svg class="aviso-icone" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+        <svg class="aviso-icone" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
           <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
           <path d="M12 11v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
           <circle cx="12" cy="8" r="1.4" fill="currentColor"/>
         </svg>
-        <p><strong>Um aviso honesto:</strong> o servidor do Shimo Games roda no celular do Nilure. Então o app só conecta quando o servidor estiver ligado — se não entrar de primeira, provavelmente é só esperar ele ligar.</p>
+        <p><strong>Um aviso honesto:</strong> o servidor do Shimo Games roda no celular do Nilure. O app só conecta quando o servidor estiver ligado — se não entrar de primeira, provavelmente é só esperar ele ligar.</p>
       </div>
+    </section>
+
+    <section class="chamada revelar" aria-labelledby="titulo-chamada">
+      <svg class="chamada-sg" viewBox="0 0 512 512" aria-hidden="true">
+        <g transform="matrix(1 0 -0.07 1 17.92 0)" fill="none" stroke="#ffffff" stroke-width="54" stroke-linecap="butt" stroke-linejoin="round">
+          <path d="M222 172 H128 L104 228 L196 284 L220 340 H112"/>
+          <path d="M408 196 L372 160 H312 L272 200 V312 L312 352 H376 L412 316 V268 H344"/>
+        </g>
+      </svg>
+      <h2 id="titulo-chamada">Pronto pra jogar?</h2>
+      <p>Baixe agora e desafie a turma.</p>
+      <a class="botao-download" href="https://github.com/nilureshimo/shimo-games/releases/latest/download/shimo-games.apk" aria-label="Baixar o aplicativo Shimo Games para Android (arquivo APK)">
+        <svg class="botao-icone" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+          <path d="M12 3v11m0 0 4.5-4.5M12 14 7.5 9.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Baixar o aplicativo</span>
+      </a>
     </section>
   </main>
 
   <footer class="rodape">
-    <img src="assets/icone.svg" alt="" width="24" height="24">
-    <p>Shimo Games — feito para jogar com amigos.</p>
+    <a class="marca" href="./" aria-label="Shimo Games — página inicial">
+      <img class="marca-icone" src="assets/icone.svg" alt="" width="28" height="28">
+      <span>Shimo Games</span>
+    </a>
+    <p>Feito pra jogar com amigos.</p>
   </footer>
 </body>
 </html>

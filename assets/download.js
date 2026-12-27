@@ -1,89 +1,60 @@
-"use strict";
-
-// Busca a versão mais recente do Shimo Games na API do GitHub e
-// preenche versão, data e tamanho do APK. Se qualquer coisa falhar,
-// a página mantém o link fixo do botão e o texto genérico — sem quebrar.
-
+/* Shimo Games — página de download
+   Versão da release (com fallback), partículas sutis e entrada das seções.
+   Sem bibliotecas; respeita prefers-reduced-motion. */
 (function () {
-  var API_URL =
-    "https://api.github.com/repos/nilureshimo/shimo-games/releases/latest";
-  var NOME_APK = "shimo-games.apk";
+  "use strict";
 
-  var botao = document.getElementById("botao-download");
+  var movimentoReduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- versão e tamanho reais, sem travar no limite da API ---------- */
   var info = document.getElementById("info-versao");
-  if (!botao || !info) return;
-
-  function formatarData(iso) {
-    var data = new Date(iso);
-    if (isNaN(data.getTime())) return null;
-    return new Intl.DateTimeFormat("pt-BR", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }).format(data);
-  }
-
-  function formatarTamanho(bytes) {
-    if (typeof bytes !== "number" || !isFinite(bytes) || bytes <= 0) {
-      return null;
-    }
-    var mb = bytes / (1024 * 1024);
-    var texto = mb.toLocaleString("pt-BR", {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-    });
-    return texto + " MB";
-  }
-
-  fetch(API_URL, { headers: { Accept: "application/vnd.github+json" } })
-    .then(function (resposta) {
-      if (!resposta.ok) throw new Error("HTTP " + resposta.status);
-      return resposta.json();
+  if (info && window.fetch) {
+    fetch("https://api.github.com/repos/nilureshimo/shimo-games/releases/latest", {
+      headers: { Accept: "application/vnd.github+json" }
     })
-    .then(function (release) {
-      var assets = Array.isArray(release.assets) ? release.assets : [];
-      var apk = null;
-      for (var i = 0; i < assets.length; i++) {
-        if (assets[i] && assets[i].name === NOME_APK) {
-          apk = assets[i];
-          break;
+      .then(function (resposta) {
+        if (!resposta.ok) throw new Error("api");
+        return resposta.json();
+      })
+      .then(function (release) {
+        var versao = (release.tag_name || "").trim();
+        var apk = null;
+        (release.assets || []).forEach(function (asset) {
+          if (asset.name === "shimo-games.apk") apk = asset;
+        });
+        if (!versao) return;
+        var texto = "Versão " + versao.replace(/^v/, "") + " para Android";
+        if (apk && apk.size) {
+          var mb = apk.size / (1024 * 1024);
+          texto += " · " + mb.toFixed(1).replace(".", ",") + " MB";
         }
-      }
+        info.textContent = texto;
+      })
+      .catch(function () {
+        /* Limite da API ou sem rede: mantém o texto padrão, o botão
+           continua apontando pra URL fixa da versão mais recente. */
+      });
+  }
 
-      if (apk && typeof apk.browser_download_url === "string" && apk.browser_download_url) {
-        botao.href = apk.browser_download_url;
-      }
+  /* ---------- entrada suave das seções ---------- */
+  var secoes = document.querySelectorAll(".revelar");
+  if (movimentoReduzido || !("IntersectionObserver" in window)) {
+    secoes.forEach(function (secao) { secao.classList.add("visivel"); });
+  } else {
+    var observador = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (entrada) {
+        if (entrada.isIntersecting) {
+          entrada.target.classList.add("visivel");
+          observador.unobserve(entrada.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    secoes.forEach(function (secao) { observador.observe(secao); });
+  }
 
-      var partes = [];
-      if (typeof release.tag_name === "string" && release.tag_name) {
-        partes.push("Versão " + release.tag_name);
-      }
-      var data = formatarData(release.published_at);
-      if (data) partes.push("publicada em " + data);
-      var tamanho = apk ? formatarTamanho(apk.size) : null;
-      if (tamanho) partes.push(tamanho);
-
-      if (partes.length > 0) {
-        info.textContent = partes.join(" · ") + " · Android";
-      }
-      // Sem dados úteis, o texto genérico já presente no HTML permanece.
-    })
-    .catch(function () {
-      // API indisponível, sem release ou sem rede: mantém o link fixo
-      // do botão e o texto genérico. Nada a fazer.
-    });
-})();
-
-// Partículas sutis subindo do brilho no fundo da página.
-// Leve (canvas 2D, poucas partículas), pausa com a aba oculta e
-// respeita prefers-reduced-motion (nesse caso, nem cria o canvas).
-(function () {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-  var canvas = document.createElement("canvas");
-  canvas.className = "particulas";
-  canvas.setAttribute("aria-hidden", "true");
-  document.body.appendChild(canvas);
+  /* ---------- partículas subindo do brilho ---------- */
+  var canvas = document.getElementById("particulas");
+  if (!canvas || movimentoReduzido) return;
   var ctx = canvas.getContext("2d");
   if (!ctx) return;
 
@@ -91,61 +62,75 @@
   var altura = 0;
   var particulas = [];
   var rodando = true;
+  var ultimo = 0;
+
+  function redimensionar() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    largura = window.innerWidth;
+    altura = window.innerHeight;
+    canvas.width = Math.floor(largura * dpr);
+    canvas.height = Math.floor(altura * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
 
   function novaParticula(inicial) {
     return {
       x: Math.random() * largura,
-      y: inicial ? Math.random() * altura : altura + 4,
-      raio: 0.6 + Math.random() * 1.6,
-      velocidade: 0.12 + Math.random() * 0.35,
-      deriva: (Math.random() - 0.5) * 0.15,
-      alfa: 0.12 + Math.random() * 0.4,
+      y: inicial ? Math.random() * altura : altura + 6,
+      r: 0.6 + Math.random() * 1.7,
+      velocidade: 9 + Math.random() * 22, /* px por segundo, pra cima */
+      deriva: (Math.random() - 0.5) * 7,
       fase: Math.random() * Math.PI * 2,
+      brilho: 0.25 + Math.random() * 0.75
     };
   }
 
-  function redimensionar() {
-    largura = window.innerWidth;
-    altura = window.innerHeight;
-    canvas.width = largura;
-    canvas.height = altura;
-    var total = Math.min(70, Math.round(largura / 18));
+  function montar() {
+    var quantidade = Math.max(26, Math.min(70, Math.floor(largura / 18)));
     particulas = [];
-    for (var i = 0; i < total; i++) particulas.push(novaParticula(true));
+    for (var i = 0; i < quantidade; i++) particulas.push(novaParticula(true));
   }
 
-  function desenhar(tempo) {
+  function desenhar(agora) {
     if (!rodando) return;
+    var dt = Math.min((agora - ultimo) / 1000, 0.05);
+    ultimo = agora;
     ctx.clearRect(0, 0, largura, altura);
     for (var i = 0; i < particulas.length; i++) {
       var p = particulas[i];
-      p.y -= p.velocidade;
-      p.x += p.deriva + Math.sin(tempo / 1600 + p.fase) * 0.08;
-      if (p.y < -4 || p.x < -4 || p.x > largura + 4) {
+      p.y -= p.velocidade * dt;
+      p.fase += dt * 0.9;
+      p.x += (p.deriva + Math.sin(p.fase) * 5) * dt;
+      if (p.y < -8 || p.x < -8 || p.x > largura + 8) {
         particulas[i] = novaParticula(false);
         continue;
       }
-      // Mais visível perto do brilho (embaixo), some ao subir.
-      var brilho = Math.max(0, Math.min(1, p.y / altura));
+      /* mais visíveis perto do brilho, embaixo; somem ao subir */
+      var proximidade = Math.max(0, Math.min(1, p.y / altura));
+      var alfa = 0.5 * p.brilho * (0.15 + 0.85 * proximidade * proximidade);
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.raio, 0, Math.PI * 2);
-      ctx.fillStyle =
-        "rgba(255, 255, 255, " + (p.alfa * (0.25 + 0.75 * brilho)).toFixed(3) + ")";
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255," + alfa.toFixed(3) + ")";
       ctx.fill();
     }
-    requestAnimationFrame(desenhar);
+    window.requestAnimationFrame(desenhar);
   }
 
+  redimensionar();
+  montar();
+  window.addEventListener("resize", function () {
+    redimensionar();
+    montar();
+  });
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) {
       rodando = false;
     } else if (!rodando) {
       rodando = true;
-      requestAnimationFrame(desenhar);
+      ultimo = performance.now();
+      window.requestAnimationFrame(desenhar);
     }
   });
-
-  window.addEventListener("resize", redimensionar);
-  redimensionar();
-  requestAnimationFrame(desenhar);
+  ultimo = performance.now();
+  window.requestAnimationFrame(desenhar);
 })();
