@@ -1,8 +1,9 @@
-# Shimo Games
+# Shimo Hub
 
-Aplicativo Android do Shimo Games. O site neste endereço é só a página de download; jogar é pelo app. Este repositório é a parte
-**pública** do projeto: a página de download, o código do app e os APKs
-prontos para instalar.
+Hub de downloads do Shimo, em https://nilureshimo.github.io/shimohub/.
+Hoje ele entrega o **Shimo Games** (app Android; jogar é pelo app) e anuncia
+o **Shimo Flux** (em breve). Este repositório é a parte **pública** do
+projeto: a página do hub, o código do app e os APKs prontos para instalar.
 
 - **Baixar o app:** página de download (GitHub Pages deste repo) ou direto
   na [release mais recente](../../releases/latest) — arquivo
@@ -16,8 +17,8 @@ prontos para instalar.
 
 ```
 .
-├── index.html                  # página de download (GitHub Pages)
-├── assets/                     # arquivos da página de download
+├── index.html                  # Shimo Hub (GitHub Pages)
+├── assets/                     # arquivos do hub (CSS, JS e símbolos SVG)
 ├── img/
 │   └── icone-512.png           # ícone do app (fonte dos mipmaps)
 ├── app/                        # projeto Capacitor (Android)

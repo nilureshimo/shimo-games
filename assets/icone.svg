@@ -1,10 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="titulo">
-  <title id="titulo">Shimo Games</title>
-  <rect width="512" height="512" fill="#000000"/>
-  <!-- SG desenhado como vetor proprio (sem fonte): traco grosso, cantos
-       cortados e leve inclinacao. Apenas as letras brancas no fundo preto. -->
-  <g transform="matrix(1 0 -0.07 1 17.92 0)" fill="none" stroke="#ffffff" stroke-width="54" stroke-linecap="butt" stroke-linejoin="round">
-    <path d="M222 172 H128 L104 228 L196 284 L220 340 H112"/>
-    <path d="M408 196 L372 160 H312 L272 200 V312 L312 352 H376 L412 316 V268 H344"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Controle do Shimo Games">
+  <defs>
+    <mask id="corte">
+      <rect width="512" height="512" fill="#fff"/>
+      <polygon points="196,356 356,176 372,190 212,370" fill="#000"/>
+    </mask>
+  </defs>
+  <g mask="url(#corte)">
+    <polygon fill="#fff" points="96,176 178,124 232,162 280,162 334,124 416,176 448,356 392,414 306,308 206,308 120,414 64,356"/>
+    <polygon fill="#000" points="146,196 182,196 182,224 210,224 210,260 182,260 182,288 146,288 146,260 118,260 118,224 146,224"/>
+    <circle cx="362" cy="202" r="17" fill="#000"/>
+    <circle cx="402" cy="242" r="17" fill="#000"/>
+    <circle cx="362" cy="282" r="17" fill="#000"/>
+    <circle cx="322" cy="242" r="17" fill="#000"/>
   </g>
 </svg>

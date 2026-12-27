@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Controle do Shimo Games">
+  <defs>
+    <mask id="corte">
+      <rect width="512" height="512" fill="#fff"/>
+      <polygon points="196,356 356,176 372,190 212,370" fill="#000"/>
+    </mask>
+  </defs>
+  <g mask="url(#corte)">
+    <polygon fill="#fff" points="96,176 178,124 232,162 280,162 334,124 416,176 448,356 392,414 306,308 206,308 120,414 64,356"/>
+    <polygon fill="#000" points="146,196 182,196 182,224 210,224 210,260 182,260 182,288 146,288 146,260 118,260 118,224 146,224"/>
+    <circle cx="362" cy="202" r="17" fill="#000"/>
+    <circle cx="402" cy="242" r="17" fill="#000"/>
+    <circle cx="362" cy="282" r="17" fill="#000"/>
+    <circle cx="322" cy="242" r="17" fill="#000"/>
+  </g>
+</svg>
