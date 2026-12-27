@@ -16,7 +16,15 @@ import solo from './telas/solo.js';
 const app = document.getElementById('app');
 // No aplicativo a tela vai até as bordas e o Android nem sempre informa a
 // área segura: a classe liga um respiro mínimo no topo/embaixo (ver CSS).
-if (window.Capacitor?.isNativePlatform?.()) document.documentElement.classList.add('no-app');
+// A detecção não pode depender só do global do Capacitor: no aplicativo a
+// página mora em https://localhost, então o endereço também denuncia o app.
+const noAplicativo = Boolean(window.Capacitor?.isNativePlatform?.()) || location.hostname === 'localhost';
+if (noAplicativo) {
+  document.documentElement.classList.add('no-app');
+  // respiro garantido mesmo se o CSS/env() falharem no aparelho
+  document.documentElement.style.setProperty('--seg-topo', 'max(env(safe-area-inset-top, 0px), 52px)');
+  document.documentElement.style.setProperty('--seg-baixo', 'max(env(safe-area-inset-bottom, 0px), 24px)');
+}
 
 // ───────── cara de app: sem zoom, sem menu de segurar, sem puxar pra recarregar ─────────
 document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
@@ -99,7 +107,7 @@ function rotear() {
 
 function carregando() {
   // sem resposta do servidor: mostra o motivo e um botão, em vez de girar pra sempre
-  const problema = ['sem-internet', 'servidor-desligado', 'inacessivel'].includes(estado.faseConexao);
+  const problema = ['sem-internet', 'servidor-desligado', 'inacessivel', 'instavel'].includes(estado.faseConexao);
   if (!problema) {
     app.innerHTML = '<div class="carregando"><div class="giro"></div></div>';
     return;
@@ -145,7 +153,7 @@ assinar((motivo) => {
     // (sem conexão/servidor desligado) aparece na hora e fica estável.
     clearTimeout(barraTimer);
     const mostrar = !estado.conectado && estado.pronto;
-    const problema = ['sem-internet', 'servidor-desligado', 'inacessivel'].includes(estado.faseConexao);
+    const problema = ['sem-internet', 'servidor-desligado', 'inacessivel', 'instavel'].includes(estado.faseConexao);
     if (mostrar && problema) barra.classList.add('on');
     else if (mostrar) barraTimer = setTimeout(() => barra.classList.toggle('on', !estado.conectado && estado.pronto), 1500);
     else barra.classList.remove('on');

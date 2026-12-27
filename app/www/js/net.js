@@ -38,6 +38,7 @@ const ROTULO = {
   'sem-internet': 'Sem internet — toque pra tentar',
   'servidor-desligado': 'Servidor desligado — toque pra tentar',
   inacessivel: 'Sem conexão — toque pra tentar',
+  instavel: 'Conexão instável — toque pra tentar',
   conectado: '',
 };
 
@@ -165,6 +166,18 @@ let prazoWs = null;
 let forcarDescoberta = false; // "Tentar de novo" sempre reconsulta o gist
 let abertoEm = 0; // quando a conexão atual abriu
 let timerEstavel = null; // só zera as falhas depois de um tempo conectado de verdade
+let quedas = []; // instantes das quedas recentes (abre-e-cai em ciclo)
+let jaConectou = false; // já abriu pelo menos uma vez nesta sessão
+let timerBatimento = null; // ping do aplicativo pra manter túnel/NAT vivos
+let ultimoSinal = 0; // última mensagem recebida do servidor
+
+/** Problema estável pra mostrar na pílula: nunca "Reconectando..." eterno. */
+function faseProblema() {
+  if (jaConectou && quedas.length >= 2) {
+    definirFase('instavel', 'A conexão com o servidor está caindo toda hora.',
+      'Confira no Shimo Lab se o servidor está ligado e o acesso aberto. O app continua tentando sozinho.');
+  } else definirFase('inacessivel', MSG.inacessivel, detalheEndereco());
+}
 
 function agendar(ms) {
   clearTimeout(timer);
@@ -192,7 +205,10 @@ export async function conectar() {
     return;
   }
   // a cada falha, pergunta de novo onde o servidor está (o túnel pode ter mudado)
-  if (siteFixo && (!servidor || tentativas >= 1 || forcarDescoberta)) { forcarDescoberta = false; await descobrirServidor(); }
+  // só reconsulta o gist quando faz sentido: sem endereço, a pedido, ou
+  // depois de várias falhas. Reconsultar a cada queda só atrasava a volta
+  // (e gastava o limite da API do GitHub), deixando a pílula mais tempo na tela.
+  if (siteFixo && (!servidor || forcarDescoberta || tentativas >= 3)) { forcarDescoberta = false; await descobrirServidor(); }
   if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
   if (!servidor) { // desligado ou sem internet: o motivo já está no estado
     tentativas++;
@@ -209,7 +225,7 @@ export async function conectar() {
   try { atual = new WebSocket(url); } catch {
     tentativas++;
     estado.tentativasConexao = tentativas;
-    definirFase('inacessivel', MSG.inacessivel, detalheEndereco());
+    faseProblema();
     agendar(espera());
     return;
   }
@@ -220,14 +236,26 @@ export async function conectar() {
     if (atual !== ws) { try { atual.close(); } catch { /* socket velho */ } return; }
     clearTimeout(prazoWs);
     abertoEm = Date.now();
+    jaConectou = true;
+    ultimoSinal = Date.now();
     // NÃO zera as falhas aqui: se a conexão abre e cai em seguida (túnel
     // instável, servidor reiniciando), zerar fazia o app ficar em
     // "Reconectando..." pra sempre, sem nunca dizer que está sem conexão.
-    // Só conta como recuperado depois de 10s conectado sem cair.
+    // Só conta como recuperado depois de 60s conectado sem cair — com 10s,
+    // um ciclo abre-15s-cai reiniciava o aviso eternamente.
     clearTimeout(timerEstavel);
     timerEstavel = setTimeout(() => {
-      if (ws === atual && atual.readyState === 1) { tentativas = 0; estado.tentativasConexao = 0; }
-    }, 10_000);
+      if (ws === atual && atual.readyState === 1) { tentativas = 0; quedas = []; estado.tentativasConexao = 0; }
+    }, 60_000);
+    // Batimento do aplicativo: sem tráfego, túnel/NAT derrubam a conexão
+    // ociosa e o app entra em ciclo de reconexão. Ping a cada 20s; se o
+    // servidor não der sinal por 50s, a conexão morreu: fecha e reconecta.
+    clearInterval(timerBatimento);
+    timerBatimento = setInterval(() => {
+      if (ws !== atual || atual.readyState !== 1) return;
+      if (Date.now() - ultimoSinal > 50_000) { try { atual.close(); } catch { /* onclose cuida */ } return; }
+      try { atual.send(JSON.stringify({ t: 'ping' })); } catch { /* onclose cuida */ }
+    }, 20_000);
     estado.conectado = true;
     definirFase('conectado', '');
     atual.send(JSON.stringify({ t: 'ola', sessao: sessao() }));
@@ -237,6 +265,7 @@ export async function conectar() {
   };
   atual.onmessage = (ev) => {
     if (atual !== ws) return;
+    ultimoSinal = Date.now();
     let m;
     try { m = JSON.parse(ev.data); } catch { return; }
     receber(m);
@@ -249,16 +278,18 @@ export async function conectar() {
     if (atual.ignorarFechamento) return; // fechado pelo "Tentar de novo"
     clearTimeout(prazoWs);
     clearTimeout(timerEstavel);
-    // ficou conectado um bom tempo e caiu: é uma queda nova, começa do zero.
-    // Caiu logo depois de abrir: é a mesma instabilidade, soma a falha.
-    if (abertoEm && Date.now() - abertoEm >= 10_000) tentativas = 0;
+    clearInterval(timerBatimento);
+    // ficou conectado um bom tempo (60s+) e caiu: é uma queda nova, do zero.
+    // Caiu antes disso: é a mesma instabilidade, soma a falha e a queda.
+    if (abertoEm && Date.now() - abertoEm >= 60_000) { tentativas = 0; quedas = []; }
+    else if (abertoEm) { quedas.push(Date.now()); quedas = quedas.filter((t) => Date.now() - t < 180_000); }
     abertoEm = 0;
     if (ws === atual) ws = null;
     estado.conectado = false;
     tentativas++;
     estado.tentativasConexao = tentativas;
     if (navigator.onLine === false) definirFase('sem-internet', MSG.semInternet);
-    else if (tentativas >= 2) definirFase('inacessivel', MSG.inacessivel, detalheEndereco());
+    else if (tentativas >= 2) faseProblema();
     else definirFase('reconectando', 'Reconectando...');
     agendar(espera());
   };
@@ -269,6 +300,7 @@ export async function conectar() {
 export function tentarDeNovo() {
   forcarDescoberta = true;
   tentativas = 0;
+  quedas = [];
   estado.tentativasConexao = 0;
   clearTimeout(timer);
   if (ws && ws.readyState !== 1) { ws.ignorarFechamento = true; try { ws.close(); } catch { /* ok */ } ws = null; }
@@ -325,4 +357,12 @@ function receber(m) {
     default:
       for (const fn of eventos.get(m.t) || []) fn(m);
   }
+}
+
+/** Versão instalada do aplicativo (ex.: "v1.0.8"), ou '' fora do app. */
+export async function versaoApp() {
+  try {
+    const info = await window.Capacitor?.Plugins?.App?.getInfo?.();
+    return info?.version ? `v${info.version}` : '';
+  } catch { return ''; }
 }
