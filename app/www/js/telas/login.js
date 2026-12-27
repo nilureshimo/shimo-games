@@ -1,6 +1,6 @@
 // Entrar com usuário e senha, ou criar conta (nome, usuário, senha e, se quiser, o número).
 // O login fica salvo no aparelho: não precisa entrar de novo.
-import { api, enviar, salvarSessao } from '../net.js';
+import { api, enviar, salvarSessao, estado, assinar, tentarDeNovo } from '../net.js';
 import { esc, LOGO, aviso } from '../ui.js';
 import { ir, depoisDoLogin } from '../app.js';
 
@@ -41,6 +41,7 @@ export default function login(app) {
       ${LOGO}
       <h1>Shimo Games</h1>
       <p class="sub">${criar ? 'Crie sua conta. É rapidinho.' : 'Entre na sua conta pra jogar.'}</p>
+      <div class="sem-conexao-aviso" id="aviso-conexao" hidden></div>
       <div class="abas-login" role="tablist">
         <button role="tab" data-modo="entrar" class="${criar ? '' : 'on'}">Entrar</button>
         <button role="tab" data-modo="criar" class="${criar ? 'on' : ''}">Criar conta</button>
@@ -73,6 +74,7 @@ export default function login(app) {
     app.querySelector('#senha').value = dados.senha;
     app.querySelector('#f').onsubmit = (e) => { e.preventDefault(); guardar(); enviarForm(); };
     app.querySelector('#assistir')?.addEventListener('click', () => ir(destino, { trocar: true }));
+    pintarConexao();
   }
 
   function guardar() {
@@ -86,6 +88,11 @@ export default function login(app) {
   }
 
   async function enviarForm() {
+    if (!estado.conectado && ['sem-internet', 'servidor-desligado', 'inacessivel'].includes(estado.faseConexao)) {
+      pintarConexao();
+      tela(`${estado.mensagemConexao} Ligue o servidor no Shimo Lab e tente de novo.`);
+      return;
+    }
     const btn = app.querySelector('button[type=submit]');
     const texto = btn.textContent;
     btn.disabled = true;
@@ -164,6 +171,18 @@ export default function login(app) {
     enviar('ola', { sessao: r.sessao });
   }
 
+  /** Sem servidor não dá pra entrar nem criar conta: avisa na tela, sem erro confuso. */
+  function pintarConexao() {
+    const el = app.querySelector('#aviso-conexao');
+    if (!el) return;
+    const problema = !estado.conectado && ['sem-internet', 'servidor-desligado', 'inacessivel'].includes(estado.faseConexao);
+    el.hidden = !problema;
+    if (problema) el.innerHTML = `<b>${esc(estado.mensagemConexao)}</b> Entrar e criar conta só funciona com o servidor ligado. <button type="button" id="tentar-conexao" style="text-decoration:underline">Tentar de novo</button>`;
+    el.querySelector('#tentar-conexao')?.addEventListener('click', () => tentarDeNovo());
+  }
+  const desassinar = assinar((motivo) => { if (motivo === 'conexao') pintarConexao(); });
+
   tela();
-  return { sair: () => clearInterval(espera) };
+  pintarConexao();
+  return { sair: () => { clearInterval(espera); desassinar(); } };
 }

@@ -45,10 +45,9 @@ export const I = {
   pausa: svg('<path d="M9 5v14M15 5v14"/>'),
 };
 
-/** Marca do Shimo Games: "SG" em pixels, branco no preto, com contorno fino. */
-export const LOGO = `<svg viewBox="0 0 64 64" class="logo"><rect x=".75" y=".75" width="62.5" height="62.5" rx="15.5" fill="#000" stroke="#fff" stroke-opacity=".9" stroke-width="1.5"/>
-<g fill="#fff" transform="translate(13 22)">
-<path d="M0 0h16v4H4v4h12v12H0v-4h12v-4H0z"/><path d="M22 0h16v4H26v12h8v-4h-4V8h8v12H22z"/></g></svg>`;
+/** Marca do Shimo Games: só as letras "SG" brancas no preto, sem moldura.
+ *  Mesmo desenho vetorial do ícone do app/site (img/icone.svg). */
+export const LOGO = `<svg viewBox="0 0 512 512" class="logo" aria-hidden="true"><g transform="matrix(1 0 -0.07 1 17.92 0)" fill="none" stroke="#fff" stroke-width="54" stroke-linecap="butt" stroke-linejoin="round"><path d="M222 172 H128 L104 228 L196 284 L220 340 H112"/><path d="M408 196 L372 160 H312 L272 200 V312 L312 352 H376 L412 316 V268 H344"/></g></svg>`;
 
 // ───────── avisos (toast) ─────────
 
