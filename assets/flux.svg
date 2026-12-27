@@ -2,7 +2,7 @@
   <defs>
     <mask id="corte">
       <rect width="512" height="512" fill="#fff"/>
-      <polygon points="168,232 344,162 344,196 168,266" fill="#000"/>
+      <polygon points="60,300 452,144 452,174 60,330" fill="#000"/>
     </mask>
   </defs>
   <g mask="url(#corte)" fill="#fff">

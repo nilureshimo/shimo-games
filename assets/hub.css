@@ -253,3 +253,32 @@ a{color:inherit;text-decoration:none}
   .cartao{padding:28px 20px}
   .simbolo{max-width:190px}
 }
+
+/* --- Sem padrões genéricos de navegador: toque, foco, seleção e links --- */
+* { -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body { -webkit-touch-callout: none; }
+a, button, .cartao, .botao, .barra-nav a, .barra-marca {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+a, a:hover, a:active, a:visited, a:focus { color: inherit; text-decoration: none; }
+.barra-nav a { color: rgba(255,255,255,.68); }
+.barra-nav a:hover, .barra-nav a:active { color: #fff; }
+.barra-nav a.atual, .barra-nav a.atual:hover, .barra-nav a.atual:active { color: #000; }
+.botao, .botao:hover, .botao:active, .botao:visited { color: #000; }
+:focus { outline: none; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: 6px; }
+::selection { background: #fff; color: #000; }
+::-moz-selection { background: #fff; color: #000; }
+img { -webkit-user-drag: none; user-select: none; }
+/* Feedback de toque próprio, sutil, no lugar do azul padrão */
+a.cartao:active { transform: scale(.985); border-color: rgba(255,255,255,.4); }
+.botao:active { transform: scale(.97); box-shadow: 0 6px 22px rgba(255,255,255,.25); }
+.barra-nav a:active { background: rgba(255,255,255,.14); }
+.barra-nav a.atual:active { background: rgba(255,255,255,.85); }
+.barra-marca:active { opacity: .7; }
+@media (prefers-reduced-motion: reduce) {
+  a.cartao:active, .botao:active { transform: none; }
+}
