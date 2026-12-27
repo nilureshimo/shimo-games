@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' capacitor://localhost https://localhost https://api.github.com https://gist.githubusercontent.com https://*.trycloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Shimo Flux">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="description" content="Shimo Flux: cole um link e baixe vídeo, áudio, imagem ou arquivo.">
+  <title>Shimo Flux</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="img/icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icone-192.png">
+  <link rel="stylesheet" href="css/flux.css">
+</head>
+<body>
+  <div class="fundo" aria-hidden="true">
+    <div class="fundo-grade"></div>
+    <div class="fundo-brilho"></div>
+    <canvas id="particulas"></canvas>
+  </div>
+  <div id="app"></div>
+  <noscript>O Shimo Flux precisa de JavaScript ligado.</noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

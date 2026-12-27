@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Shimo Flux">
+  <defs>
+    <radialGradient id="brilho" cx="50%" cy="108%" r="72%">
+      <stop offset="0%" stop-color="#fff" stop-opacity=".5"/>
+      <stop offset="55%" stop-color="#fff" stop-opacity=".14"/>
+      <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grade" width="56" height="56" patternUnits="userSpaceOnUse">
+      <path d="M56 0H0v56" fill="none" stroke="#fff" stroke-opacity=".055"/>
+    </pattern>
+    <linearGradient id="some" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="30%" stop-color="#fff"/>
+      <stop offset="92%" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="mascara-grade"><rect width="512" height="512" fill="url(#some)"/></mask>
+    <mask id="corte">
+      <rect width="512" height="512" fill="#fff"/>
+      <polygon points="60,300 452,144 452,174 60,330" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="512" height="512" fill="#000"/>
+  <rect width="512" height="512" fill="url(#grade)" mask="url(#mascara-grade)"/>
+  <rect width="512" height="512" fill="url(#brilho)"/>
+  <g mask="url(#corte)" fill="#fff">
+    <polygon points="206,118 306,74 306,238 384,238 256,378 128,238 206,238"/>
+    <polygon points="148,410 384,410 362,462 126,462"/>
+  </g>
+</svg>
