@@ -696,8 +696,14 @@ button.linha:active, a.linha:active { background: rgba(255, 255, 255, .06); }
 .toast.erro { border-color: #fff; }
 .toast.erro .meio::before { content: "!"; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: #fff; color: #000; font-size: 12px; font-weight: 900; vertical-align: -3px; }
 
-.conexao { position: fixed; z-index: 30; left: 50%; top: calc(12px + var(--seg-topo)); transform: translate(-50%, -150%); max-width: min(92vw, 420px); padding: 7px 14px; border-radius: 99px; background: #fff; color: #000; font-size: 12.5px; font-weight: 700; text-align: center; cursor: pointer; transition: transform var(--medio); }
-.conexao.on { transform: translate(-50%, 0); }
+/* Escondida = invisível de verdade (opacity/visibility), não só deslocada:
+   deslocar -150% com o respiro da área segura deixava a pílula escondida
+   aparecendo no topo da tela. */
+.conexao { position: fixed; z-index: 30; left: 50%; top: calc(16px + var(--seg-topo)); transform: translate(-50%, -16px); opacity: 0; visibility: hidden; pointer-events: none; max-width: min(92vw, 420px); padding: 7px 14px; border-radius: 99px; background: #fff; color: #000; font-size: 12.5px; font-weight: 700; text-align: center; cursor: pointer; transition: transform var(--medio), opacity var(--medio), visibility var(--medio); }
+.conexao.on { transform: translate(-50%, 0); opacity: 1; visibility: visible; pointer-events: auto; }
+.conexao-diag { position: fixed; z-index: 31; left: 50%; top: calc(64px + var(--seg-topo)); transform: translateX(-50%); width: min(92vw, 380px); padding: 14px 16px; border-radius: 16px; background: #1c1c1e; color: #fff; border: 1px solid var(--linha-forte, #333); font-size: 13px; line-height: 1.55; display: none; }
+.conexao-diag.on { display: grid; gap: 4px; justify-items: start; }
+.conexao-diag .btn { margin-top: 8px; }
 
 .carregando { height: 100%; min-height: 160px; display: grid; place-items: center; padding: 24px; }
 .sem-conexao { max-width: 360px; text-align: center; display: grid; gap: 12px; justify-items: center; }

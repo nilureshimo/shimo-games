@@ -21,6 +21,8 @@ export const estado = {
   detalheConexao: '',
   tentativasConexao: 0,
   enderecoEm: null, // quando o endereço atual foi publicado no gist
+  ultimoFechamento: null, // { codigo, motivo, em } do último fechamento do WebSocket
+  servidorVelho: false, // servidor sem o ping novo (não responde pong): não derrubar por silêncio
 };
 
 export function assinar(fn) { ouvintes.add(fn); return () => ouvintes.delete(fn); }
@@ -170,6 +172,7 @@ let quedas = []; // instantes das quedas recentes (abre-e-cai em ciclo)
 let jaConectou = false; // já abriu pelo menos uma vez nesta sessão
 let timerBatimento = null; // ping do aplicativo pra manter túnel/NAT vivos
 let ultimoSinal = 0; // última mensagem recebida do servidor
+let pongRecebido = false; // servidor novo responde o ping do app com pong
 
 /** Problema estável pra mostrar na pílula: nunca "Reconectando..." eterno. */
 function faseProblema() {
@@ -238,6 +241,8 @@ export async function conectar() {
     abertoEm = Date.now();
     jaConectou = true;
     ultimoSinal = Date.now();
+    pongRecebido = false;
+    estado.servidorVelho = false;
     // NÃO zera as falhas aqui: se a conexão abre e cai em seguida (túnel
     // instável, servidor reiniciando), zerar fazia o app ficar em
     // "Reconectando..." pra sempre, sem nunca dizer que está sem conexão.
@@ -253,7 +258,15 @@ export async function conectar() {
     clearInterval(timerBatimento);
     timerBatimento = setInterval(() => {
       if (ws !== atual || atual.readyState !== 1) return;
-      if (Date.now() - ultimoSinal > 50_000) { try { atual.close(); } catch { /* onclose cuida */ } return; }
+      if (Date.now() - ultimoSinal > 50_000) {
+        // Servidor velho (sem o ping novo) ignora o ping e nunca manda pong:
+        // o silêncio é dele, não da conexão. Não derruba — só marca pro
+        // diagnóstico pedir pra reiniciar o servidor no lab. Só fecha por
+        // silêncio se o pong já funcionou nesta conexão (servidor novo mudo
+        // = túnel morto de verdade).
+        if (pongRecebido) { try { atual.close(); } catch { /* onclose cuida */ } return; }
+        estado.servidorVelho = true;
+      }
       try { atual.send(JSON.stringify({ t: 'ping' })); } catch { /* onclose cuida */ }
     }, 20_000);
     estado.conectado = true;
@@ -268,9 +281,11 @@ export async function conectar() {
     ultimoSinal = Date.now();
     let m;
     try { m = JSON.parse(ev.data); } catch { return; }
+    if (m.t === 'pong') pongRecebido = true;
     receber(m);
   };
-  atual.onclose = () => {
+  atual.onclose = (ev) => {
+    if (atual === ws) estado.ultimoFechamento = { codigo: ev?.code ?? null, motivo: ev?.reason || '', em: Date.now() };
     // fechamento de socket velho (ex.: o anterior ao "Tentar de novo") não
     // pode derrubar o estado da conexão nova, senão fica "Reconectando..."
     // pra sempre mesmo com o socket novo aberto.

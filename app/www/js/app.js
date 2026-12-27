@@ -1,5 +1,5 @@
 // Shimo Games: inicialização, rotas e comportamento de app (não de site).
-import { estado, assinar, ao, conectar, tentarDeNovo, api, salvarSessao, fecharSala } from './net.js';
+import { estado, assinar, ao, conectar, tentarDeNovo, api, salvarSessao, fecharSala, versaoApp } from './net.js';
 import { I, LOGO, aviso, temFolha, fecharFolha, perguntar } from './ui.js';
 import { enviar } from './net.js';
 import './musica.js';
@@ -139,6 +139,28 @@ function desenharAbas(ativa) {
   app.append(nav);
 }
 
+
+// Toque na pílula: diagnóstico curto (pra um print já mostrar a causa).
+let diagEl = null;
+async function mostrarDiagnostico() {
+  diagEl ||= Object.assign(document.body.appendChild(document.createElement('div')), { className: 'conexao-diag' });
+  const f = estado.ultimoFechamento;
+  const idade = estado.enderecoEm ? `${Math.max(0, Math.round((Date.now() - estado.enderecoEm) / 60000))} min` : '?';
+  const linhas = [
+    `Estado: ${estado.faseConexao}${estado.conectado ? ' (conectado)' : ''}`,
+    `Tentativas: ${estado.tentativasConexao}`,
+    f ? `Último fechamento: código ${f.codigo ?? '?'}${f.motivo ? ` (${f.motivo})` : ''} às ${new Date(f.em).toLocaleTimeString('pt-BR')}` : 'Último fechamento: nenhum',
+    `Endereço publicado há: ${idade}`,
+    estado.servidorVelho ? 'Servidor antigo: reinicie o servidor no lab (Shimo Games > desligar e ligar).' : null,
+    `Versão: ${(await versaoApp()) || 'site'}`,
+  ].filter(Boolean);
+  diagEl.innerHTML = linhas.map((l) => `<div>${l.replace(/[<>&]/g, '')}</div>`).join('')
+    + '<button type="button" class="btn pequeno primario">Tentar de novo</button>';
+  diagEl.classList.add('on');
+  diagEl.querySelector('button').onclick = (e) => { e.stopPropagation(); diagEl.classList.remove('on'); tentarDeNovo(); };
+  diagEl.onclick = () => diagEl.classList.remove('on');
+}
+
 // ───────── estado → telas ─────────
 
 let barra;
@@ -146,9 +168,13 @@ let barraTimer = null;
 assinar((motivo) => {
   if (motivo === 'conexao') {
     barra ||= Object.assign(document.body.appendChild(document.createElement('div')), { className: 'conexao' });
-    barra.textContent = estado.rotuloConexao || 'Reconectando...';
-    barra.title = estado.detalheConexao || 'Toque pra tentar de novo';
-    barra.onclick = () => tentarDeNovo();
+    // SEM fallback: conectado, o rótulo é '' de propósito. O fallback antigo
+    // ('Reconectando...') escrevia esse texto na pílula escondida, e o respiro
+    // da área segura empurrava a pílula escondida pra dentro da tela: ficava
+    // "Reconectando..." fixo no topo mesmo conectado.
+    barra.textContent = estado.rotuloConexao;
+    barra.title = estado.detalheConexao || 'Toque pra ver o diagnóstico';
+    barra.onclick = () => mostrarDiagnostico();
     // queda rápida que se resolve sozinha nem aparece; problema de verdade
     // (sem conexão/servidor desligado) aparece na hora e fica estável.
     clearTimeout(barraTimer);
