@@ -70,7 +70,12 @@
   criar();
   desenhar();
 
-  window.addEventListener("resize", function () { dimensionar(); criar(); });
+  var larguraAtual = window.innerWidth;
+  window.addEventListener("resize", function () {
+    if (window.innerWidth === larguraAtual) return; // scroll/barra mobile: fundo não mexe
+    larguraAtual = window.innerWidth;
+    dimensionar(); criar();
+  });
   document.addEventListener("visibilitychange", function () {
     rodando = !document.hidden;
     if (rodando) desenhar();

@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://api.github.com; object-src 'none'; base-uri 'self'">
-  <title>Shimo — Downloads</title>
-  <meta name="description" content="Downloads do Shimo: Shimo Games para Android, jogos entre amigos. Grátis, direto no celular.">
+  <title>Shimo</title>
+  <meta name="description" content="Apps da Shimo: Shimo Games para jogar com amigos e Shimo Flux, em breve.">
   <meta name="theme-color" content="#000000">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Shimo">
-  <meta property="og:title" content="Shimo — Downloads">
-  <meta property="og:description" content="Shimo Games para Android: xadrez, damas, batalha naval e cobrinha pra jogar com amigos.">
+  <meta property="og:title" content="Shimo">
+  <meta property="og:description" content="Apps da Shimo: Shimo Games para jogar com amigos e Shimo Flux, em breve.">
   <meta property="og:url" content="https://nilureshimo.github.io/shimo-hub/">
   <meta property="og:image" content="https://nilureshimo.github.io/shimo-hub/assets/controle.svg">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Shimo — Downloads">
-  <meta name="twitter:description" content="Shimo Games para Android: xadrez, damas, batalha naval e cobrinha pra jogar com amigos.">
+  <meta name="twitter:title" content="Shimo">
+  <meta name="twitter:description" content="Apps da Shimo: Shimo Games para jogar com amigos e Shimo Flux, em breve.">
   <meta name="twitter:image" content="https://nilureshimo.github.io/shimo-hub/assets/controle.svg">
   <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/download.css">
@@ -23,50 +23,36 @@
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
-
   <div class="fundo" aria-hidden="true">
     <div class="fundo-grade"></div>
     <div class="fundo-brilho"></div>
     <canvas id="particulas"></canvas>
   </div>
-
+  <header class="barra">
+    <a class="barra-marca" href="index.html">Shimo</a>
+    <nav class="barra-nav" aria-label="Produtos"><a href="index.html" class="atual" aria-current="page">Início</a><a href="games.html">Games</a><a href="flux.html">Flux</a></nav>
+  </header>
   <main id="conteudo" class="pagina">
-    <header class="topo">
+    <section class="hero">
       <p class="marca">Shimo</p>
-      <h1>Downloads</h1>
-      <p class="frase">Apps feitos pra turma, direto no celular.</p>
-    </header>
-
+      <h1>Apps feitos<br>pra turma.</h1>
+      <p class="frase">Jogos pra desafiar os amigos e ferramentas diretas, sem enrolação — direto no celular.</p>
+    </section>
     <section class="produtos" aria-label="Produtos">
-      <article class="cartao">
+      <a class="cartao" href="games.html">
         <img class="simbolo" src="assets/controle.svg" alt="" width="512" height="512">
         <h2>Shimo Games</h2>
-        <p class="descricao">Xadrez, damas, batalha naval e cobrinha pra desafiar os amigos.</p>
-        <a class="botao" href="https://github.com/nilureshimo/shimo-hub/releases/latest/download/shimo-games.apk" aria-label="Baixar o Shimo Games para Android (arquivo APK)">Baixar para Android</a>
-        <p class="meta" id="versao-games">Versão mais recente · cerca de 4 MB</p>
-      </article>
-
-      <article class="cartao cartao-breve">
+        <p class="descricao">Xadrez, damas, batalha naval e cobrinha pra jogar com amigos.</p>
+        <span class="cartao-link">Conhecer e baixar →</span>
+      </a>
+      <a class="cartao" href="flux.html">
         <img class="simbolo simbolo-flux" src="assets/flux.svg" alt="" width="512" height="512">
         <h2>Shimo Flux</h2>
         <p class="descricao">Um baixador pra baixar de tudo, de qualquer link.</p>
-        <p class="breve">Em breve</p>
-      </article>
+        <span class="cartao-link">Em breve →</span>
+      </a>
     </section>
-
-    <section class="instalar" aria-labelledby="instalar-titulo">
-      <h2 id="instalar-titulo">Como instalar</h2>
-      <ol>
-        <li><strong>Baixe o APK</strong> no botão acima e aguarde o download.</li>
-        <li><strong>Permita a instalação</strong> — como o app vem de fora da Play Store, o Android pede essa permissão uma vez.</li>
-        <li><strong>Entre com a sua conta</strong> de sempre: amigos, perfil e ranking continuam os mesmos.</li>
-      </ol>
-      <p class="aviso">O servidor do Shimo Games roda no celular do Nilure. Se o app não conectar de primeira, provavelmente é só esperar ele ligar.</p>
-    </section>
-
-    <footer class="rodape">
-      <p>Shimo · feito pelo Nilure</p>
-    </footer>
   </main>
+  <footer class="rodape"><p>Shimo</p></footer>
 </body>
 </html>
