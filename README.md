@@ -1,6 +1,6 @@
 # Shimo Hub
 
-Hub de downloads do Shimo, em https://nilureshimo.github.io/shimohub/.
+Hub de downloads do Shimo, em https://nilureshimo.github.io/shimo-hub/.
 Hoje ele entrega o **Shimo Games** (app Android; jogar é pelo app) e anuncia
 o **Shimo Flux** (em breve). Este repositório é a parte **pública** do
 projeto: a página do hub, o código do app e os APKs prontos para instalar.

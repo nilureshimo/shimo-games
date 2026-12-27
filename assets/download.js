@@ -5,7 +5,7 @@
 
   var meta = document.getElementById("versao-games");
   if (meta && window.fetch) {
-    fetch("https://api.github.com/repos/nilureshimo/shimohub/releases/latest", {
+    fetch("https://api.github.com/repos/nilureshimo/shimo-hub/releases/latest", {
       headers: { Accept: "application/vnd.github+json" }
     })
       .then(function (r) { return r.ok ? r.json() : null; })
