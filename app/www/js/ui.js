@@ -45,9 +45,9 @@ export const I = {
   pausa: svg('<path d="M9 5v14M15 5v14"/>'),
 };
 
-/** Marca do Shimo Games: só as letras "SG" brancas no preto, sem moldura.
- *  Mesmo desenho vetorial do ícone do app/site (img/icone.svg). */
-export const LOGO = `<svg viewBox="0 0 512 512" class="logo" aria-hidden="true"><g transform="matrix(1 0 -0.07 1 17.92 0)" fill="none" stroke="#fff" stroke-width="54" stroke-linecap="butt" stroke-linejoin="round"><path d="M222 172 H128 L104 228 L196 284 L220 340 H112"/><path d="M408 196 L372 160 H312 L272 200 V312 L312 352 H376 L412 316 V268 H344"/></g></svg>`;
+/** Marca do Shimo Games: controle branco com corte diagonal completo,
+ *  sem letra e sem fundo. Mesmo desenho do ícone (img/icone.svg). */
+export const LOGO = `<svg viewBox="44 104 424 330" class="logo" aria-hidden="true"><defs><mask id="logo-corte"><rect x="44" y="104" width="424" height="330" fill="#fff"/><polygon points="18.4,349.3 493.6,160.1 493.6,193.1 18.4,382.3" fill="#000"/><polygon points="135,188.7 174.6,188.7 174.6,219.5 205.4,219.5 205.4,259.1 174.6,259.1 174.6,289.9 135,289.9 135,259.1 104.2,259.1 104.2,219.5 135,219.5" fill="#000"/><circle cx="372.6" cy="195.3" r="18.7" fill="#000"/><circle cx="416.6" cy="239.3" r="18.7" fill="#000"/><circle cx="372.6" cy="283.3" r="18.7" fill="#000"/><circle cx="328.6" cy="239.3" r="18.7" fill="#000"/></mask></defs><polygon mask="url(#logo-corte)" fill="#fff" points="80,166.7 170.2,109.5 229.6,151.3 282.4,151.3 341.8,109.5 432,166.7 467.2,364.7 405.6,428.5 311,311.9 201,311.9 106.4,428.5 44.8,364.7"/></svg>`;
 
 // ───────── avisos (toast) ─────────
 

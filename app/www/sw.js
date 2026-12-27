@@ -1,6 +1,6 @@
 // Service worker mínimo: deixa o app ser instalado na tela inicial.
 // Sempre busca da rede (o jogo é ao vivo); se a rede falhar, usa o que tiver guardado.
-const CACHE = 'shimo-games-v5';
+const CACHE = 'shimo-games-v6';
 // relativos: funciona tanto no servidor (/) quanto no site fixo (/shimo-games/)
 const BASE = ['./', 'css/app.css', 'js/app.js', 'manifest.webmanifest', 'img/icone-192.png'];
 

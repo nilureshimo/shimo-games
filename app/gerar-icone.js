@@ -1,87 +1,147 @@
 "use strict";
 
-// Gera www/img/icone-512.png desenhando o SG do Shimo Games.
+// Gera os PNGs do ícone do Shimo Games desenhando em código:
+// controle branco geométrico com corte diagonal completo, sem letra,
+// grande no quadro, sobre o fundo da marca (preto, brilho vindo de
+// baixo, grade fina e partículas quase invisíveis).
 //
-// O ícone é só as letras brancas sobre fundo preto, desenhadas como
-// vetor próprio (sem fonte): traço grosso, cantos cortados e leve
-// inclinação — o mesmo desenho de www/img/icone.svg e de
-// assets/icone.svg na raiz do repo. Se mudar um, mude os outros.
+// É o mesmo desenho de www/img/icone.svg (e de assets/icone.svg na
+// raiz do repo); o símbolo sem fundo é assets/controle.svg. Se mudar
+// um, mude os outros.
 //
 // Roda no postinstall (npm install) porque o build do APK gera os
-// ícones do Android a partir desse PNG, e o PNG não é commitado:
-// ele nasce aqui, igual em qualquer máquina/CI, sem dependências.
+// ícones do Android a partir de icone-512.png, e os PNGs não são
+// commitados: eles nascem aqui, iguais em qualquer máquina/CI,
+// sem dependências e sem fonte.
 
 const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
 
-const TAMANHO = 512;
-const SUPER = 4; // supersampling pra borda suave
-const ESPESSURA = 54; // mesma do SVG
+const SUPER = 4; // supersampling pra borda suave do controle
 
-// Centro do traço de cada letra, no quadro 512x512 do SVG.
-const LETRAS = [
-  // S
-  [[222, 172], [128, 172], [104, 228], [196, 284], [220, 340], [112, 340]],
-  // G
-  [[408, 196], [372, 160], [312, 160], [272, 200], [272, 312],
-   [312, 352], [376, 352], [412, 316], [412, 268], [344, 268]],
+// Geometria no quadro 512x512, igual ao SVG (assets/controle.svg).
+const CORPO = [
+  [96, 176], [178, 124], [232, 162], [280, 162], [334, 124], [416, 176],
+  [448, 356], [392, 414], [306, 308], [206, 308], [120, 414], [64, 356],
 ];
+const CRUZ = [
+  [146, 196], [182, 196], [182, 224], [210, 224], [210, 260], [182, 260],
+  [182, 288], [146, 288], [146, 260], [118, 260], [118, 224], [146, 224],
+];
+const BOTOES = [[362, 202], [402, 242], [362, 282], [322, 242]];
+const RAIO_BOTAO = 17;
+// Corte diagonal completo: atravessa o controle de ponta a ponta.
+const CORTE = [[40, 342], [472, 170], [472, 200], [40, 372]];
 
-// Leve inclinação, igual ao transform do SVG: x' = x - 0.07*y + 17.92
-function inclinar([x, y]) {
-  return [x - 0.07 * y + 17.92, y];
+// Centro do desenho; a escala amplia o controle no quadro do ícone.
+const CENTRO = [256, 269];
+
+function escalar(pontos, escala) {
+  return pontos.map(([x, y]) => [
+    CENTRO[0] + (x - CENTRO[0]) * escala,
+    CENTRO[1] + (y - CENTRO[1]) * escala,
+  ]);
 }
 
-const segmentos = [];
-const juncoes = [];
-for (const letra of LETRAS) {
-  const pontos = letra.map(inclinar);
-  for (let i = 0; i < pontos.length - 1; i++) {
-    segmentos.push([pontos[i], pontos[i + 1]]);
-  }
-  // Junções internas redondas (stroke-linejoin: round);
-  // pontas retas (stroke-linecap: butt), sem círculo nas extremidades.
-  for (let i = 1; i < pontos.length - 1; i++) juncoes.push(pontos[i]);
-}
-
-const RAIO = ESPESSURA / 2;
-const RAIO2 = RAIO * RAIO;
-
-function dentroDaLetra(x, y) {
-  for (const [[ax, ay], [bx, by]] of segmentos) {
-    const dx = bx - ax;
-    const dy = by - ay;
-    const t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy);
-    if (t < 0 || t > 1) continue; // ponta reta: nada além do segmento
-    const px = ax + t * dx - x;
-    const py = ay + t * dy - y;
-    if (px * px + py * py <= RAIO2) return true;
-  }
-  for (const [jx, jy] of juncoes) {
-    const px = jx - x;
-    const py = jy - y;
-    if (px * px + py * py <= RAIO2) return true;
-  }
-  return false;
-}
-
-// Rasteriza em tons de cinza (branco 255 sobre preto 0).
-const linhas = [];
-for (let y = 0; y < TAMANHO; y++) {
-  const linha = Buffer.alloc(1 + TAMANHO); // 1 byte de filtro + pixels
-  for (let x = 0; x < TAMANHO; x++) {
-    let acertos = 0;
-    for (let sy = 0; sy < SUPER; sy++) {
-      for (let sx = 0; sx < SUPER; sx++) {
-        const px = x + (sx + 0.5) / SUPER;
-        const py = y + (sy + 0.5) / SUPER;
-        if (dentroDaLetra(px, py)) acertos++;
-      }
+function dentroDoPoligono(x, y, poligono) {
+  let dentro = false;
+  for (let i = 0, j = poligono.length - 1; i < poligono.length; j = i++) {
+    const [xi, yi] = poligono[i];
+    const [xj, yj] = poligono[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
+      dentro = !dentro;
     }
-    linha[1 + x] = Math.round((acertos / (SUPER * SUPER)) * 255);
   }
-  linhas.push(linha);
+  return dentro;
+}
+
+// Partículas quase invisíveis, sempre nos mesmos lugares (semente fixa,
+// pra o ícone sair idêntico em qualquer máquina).
+function particulas() {
+  let semente = 20261227;
+  const aleatorio = () => {
+    semente = (semente * 1103515245 + 12345) % 2147483648;
+    return semente / 2147483648;
+  };
+  const lista = [];
+  for (let i = 0; i < 56; i++) {
+    lista.push({
+      x: aleatorio() * 512,
+      y: 512 - aleatorio() * 512 * 0.78,
+      r: 0.8 + aleatorio() * 1.7,
+      a: 0.03 + aleatorio() * 0.1,
+    });
+  }
+  return lista;
+}
+const PARTICULAS = particulas();
+
+// Fundo da marca em tons de cinza (0..1): preto com brilho de baixo,
+// grade fina esmaecendo pra cima e partículas.
+function fundo(x, y) {
+  let v = 0;
+  // Brilho: duas elipses centradas abaixo da borda inferior.
+  for (const [rx, ry, alfa] of [[461, 236, 0.34], [282, 154, 0.22]]) {
+    const dx = (x - 256) / rx;
+    const dy = (y - 553) / ry;
+    const d = Math.sqrt(dx * dx + dy * dy);
+    if (d < 0.68) v += alfa * Math.pow(1 - d / 0.68, 1.4);
+  }
+  // Grade fina de 56px, sumindo conforme sobe.
+  const fade = Math.max(0, Math.min(1, (y / 512 - 0.08) / 0.62));
+  if (Math.floor(x) % 56 === 0 || Math.floor(y) % 56 === 0) v += 0.055 * fade;
+  // Partículas.
+  for (const p of PARTICULAS) {
+    const dx = x - p.x;
+    const dy = y - p.y;
+    if (dx * dx + dy * dy < p.r * p.r) v += p.a;
+  }
+  return Math.min(1, v);
+}
+
+// Rasteriza o ícone em tons de cinza (branco 255 sobre o fundo).
+// escalaControle > 1 deixa o controle grande; a versão "maskable"
+// usa escala menor pra caber na zona segura dos launchers.
+function rasterizar(tamanho, escalaControle) {
+  const corpo = escalar(CORPO, escalaControle);
+  const cruz = escalar(CRUZ, escalaControle);
+  const corte = escalar(CORTE, escalaControle);
+  const botoes = escalar(BOTOES, escalaControle);
+  const raioBotao = RAIO_BOTAO * escalaControle;
+  const fator = tamanho / 512;
+
+  const branco = (x, y) => {
+    if (!dentroDoPoligono(x, y, corpo)) return false;
+    if (dentroDoPoligono(x, y, corte)) return false;
+    if (dentroDoPoligono(x, y, cruz)) return false;
+    for (const [bx, by] of botoes) {
+      const dx = x - bx;
+      const dy = y - by;
+      if (dx * dx + dy * dy < raioBotao * raioBotao) return false;
+    }
+    return true;
+  };
+
+  const linhas = [];
+  for (let py = 0; py < tamanho; py++) {
+    const linha = Buffer.alloc(1 + tamanho); // 1 byte de filtro + pixels
+    for (let px = 0; px < tamanho; px++) {
+      let acertos = 0;
+      for (let sy = 0; sy < SUPER; sy++) {
+        for (let sx = 0; sx < SUPER; sx++) {
+          const x = (px + (sx + 0.5) / SUPER) / fator;
+          const y = (py + (sy + 0.5) / SUPER) / fator;
+          if (branco(x, y)) acertos++;
+        }
+      }
+      const cobertura = acertos / (SUPER * SUPER);
+      const base = fundo((px + 0.5) / fator, (py + 0.5) / fator);
+      linha[1 + px] = Math.round((base + (1 - base) * cobertura) * 255);
+    }
+    linhas.push(linha);
+  }
+  return linhas;
 }
 
 // --- PNG mínimo (cinza 8 bits), só com zlib da biblioteca padrão ---
@@ -108,21 +168,29 @@ function pedaco(tipo, dados) {
   return Buffer.concat([tamanho, corpo, crc]);
 }
 
-const ihdr = Buffer.alloc(13);
-ihdr.writeUInt32BE(TAMANHO, 0);
-ihdr.writeUInt32BE(TAMANHO, 4);
-ihdr[8] = 8; // bits por pixel
-ihdr[9] = 0; // tipo de cor: cinza
-// compressão, filtro e entrelaçamento ficam 0.
+function png(tamanho, linhas) {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(tamanho, 0);
+  ihdr.writeUInt32BE(tamanho, 4);
+  ihdr[8] = 8; // bits por pixel
+  ihdr[9] = 0; // tipo de cor: cinza
+  // compressão, filtro e entrelaçamento ficam 0.
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pedaco("IHDR", ihdr),
+    pedaco("IDAT", zlib.deflateSync(Buffer.concat(linhas), { level: 9 })),
+    pedaco("IEND", Buffer.alloc(0)),
+  ]);
+}
 
-const png = Buffer.concat([
-  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-  pedaco("IHDR", ihdr),
-  pedaco("IDAT", zlib.deflateSync(Buffer.concat(linhas), { level: 9 })),
-  pedaco("IEND", Buffer.alloc(0)),
-]);
-
-const destino = path.join(__dirname, "www", "img", "icone-512.png");
-fs.mkdirSync(path.dirname(destino), { recursive: true });
-fs.writeFileSync(destino, png);
-console.log("Ícone gerado:", destino, `(${png.length} bytes)`);
+const destino = path.join(__dirname, "www", "img");
+fs.mkdirSync(destino, { recursive: true });
+for (const [nome, tamanho, escala] of [
+  ["icone-512.png", 512, 1.1],
+  ["icone-192.png", 192, 1.1],
+  ["icone-mask-512.png", 512, 0.82],
+]) {
+  const dados = png(tamanho, rasterizar(tamanho, escala));
+  fs.writeFileSync(path.join(destino, nome), dados);
+  console.log("Ícone gerado:", nome, `(${dados.length} bytes)`);
+}

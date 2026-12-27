@@ -19,8 +19,6 @@ projeto: a página do hub, o código do app e os APKs prontos para instalar.
 .
 ├── index.html                  # Shimo Hub (GitHub Pages)
 ├── assets/                     # arquivos do hub (CSS, JS e símbolos SVG)
-├── img/
-│   └── icone-512.png           # ícone do app (fonte dos mipmaps)
 ├── app/                        # projeto Capacitor (Android)
 │   ├── package.json
 │   ├── capacitor.config.json   # appId com.nilureshimo.shimogames
@@ -47,8 +45,9 @@ projeto: a página do hub, o código do app e os APKs prontos para instalar.
    - instala Node 20 + JDK 17, roda `npm install` e gera o projeto
      Android com `npx cap add android`;
    - gera os ícones (mipmaps) e a splash a partir de
-     `app/www/img/icone-512.png` (se ele ainda não tiver vindo na cópia,
-     usa `img/icone-512.png` da raiz);
+     `app/www/img/icone-512.png`, desenhado em código por
+     `app/gerar-icone.js` no `npm install` (controle branco com corte
+     diagonal sobre o fundo da marca; PNG não é commitado);
    - sincroniza o jogo com `npx cap sync android`;
    - define `versionCode` = número da execução do workflow e
      `versionName` = `1.0.<número>` (sempre crescentes, para o Android
