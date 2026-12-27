@@ -1,5 +1,5 @@
 // Shimo Games: inicialização, rotas e comportamento de app (não de site).
-import { estado, assinar, ao, conectar, api, salvarSessao, fecharSala } from './net.js';
+import { estado, assinar, ao, conectar, tentarDeNovo, api, salvarSessao, fecharSala } from './net.js';
 import { I, LOGO, aviso, temFolha, fecharFolha, perguntar } from './ui.js';
 import { enviar } from './net.js';
 import './musica.js';
@@ -95,7 +95,19 @@ function rotear() {
 }
 
 function carregando() {
-  app.innerHTML = '<div class="carregando"><div class="giro"></div></div>';
+  // sem resposta do servidor: mostra o motivo e um botão, em vez de girar pra sempre
+  const problema = ['sem-internet', 'servidor-desligado', 'inacessivel'].includes(estado.faseConexao);
+  if (!problema) {
+    app.innerHTML = '<div class="carregando"><div class="giro"></div></div>';
+    return;
+  }
+  app.innerHTML = `<div class="carregando"><div class="sem-conexao">
+    <h1>Sem conexão</h1>
+    <p>${estado.mensagemConexao}</p>
+    ${estado.detalheConexao ? `<p class="detalhe">${estado.detalheConexao}</p>` : ''}
+    <button class="btn solido" id="tentar-de-novo" type="button">Tentar de novo</button>
+  </div></div>`;
+  app.querySelector('#tentar-de-novo').onclick = () => { tentarDeNovo(); carregando(); };
 }
 
 function desenharAbas(ativa) {
@@ -122,8 +134,12 @@ let barra;
 assinar((motivo) => {
   if (motivo === 'conexao') {
     barra ||= Object.assign(document.body.appendChild(document.createElement('div')), { className: 'conexao' });
-    barra.classList.toggle('on', !estado.conectado);
-    barra.classList.toggle('desligado', Boolean(estado.servidorDesligado));
+    barra.textContent = estado.mensagemConexao || 'Reconectando...';
+    barra.title = 'Toque pra tentar de novo';
+    barra.onclick = () => tentarDeNovo();
+    barra.classList.toggle('on', !estado.conectado && estado.pronto);
+    // ainda nem entrou: a tela de carregamento já explica o motivo com botão
+    if (!estado.pronto) carregando();
     return;
   }
   if (motivo === 'eu' && (!atual || (atual.rota.login && !estado.eu))) return rotear();

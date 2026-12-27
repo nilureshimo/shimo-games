@@ -1,5 +1,8 @@
 // Conexão com o servidor: API (login) e tempo real (WebSocket), com reconexão.
 // Guarda o estado do app num "store" simples: quem muda avisa as telas.
+// Quando não conecta, o estado diz o motivo (faseConexao/mensagemConexao):
+// sem internet, servidor desligado ou endereço inacessível/desatualizado —
+// nada de ficar "reconectando" pra sempre sem explicar.
 
 const ouvintes = new Set();
 export const estado = {
@@ -10,6 +13,13 @@ export const estado = {
   ranking: {}, // { [jogo|'geral']: lista }
   conectado: false,
   pronto: false, // já recebeu o "eu" do servidor
+  servidorDesligado: false,
+  // conectando | conectado | reconectando | sem-internet | servidor-desligado | inacessivel
+  faseConexao: 'conectando',
+  mensagemConexao: 'Conectando...',
+  detalheConexao: '',
+  tentativasConexao: 0,
+  enderecoEm: null, // quando o endereço atual foi publicado no gist
 };
 
 export function assinar(fn) { ouvintes.add(fn); return () => ouvintes.delete(fn); }
@@ -21,52 +31,86 @@ export function ao(tipo, fn) {
   eventos.get(tipo).push(fn);
 }
 
+function definirFase(fase, mensagem, detalhe = '') {
+  estado.faseConexao = fase;
+  estado.mensagemConexao = mensagem;
+  estado.detalheConexao = detalhe;
+  estado.servidorDesligado = fase === 'servidor-desligado';
+  mudou('conexao');
+}
+
+const MSG = {
+  semInternet: 'Sem internet. Confira a conexão do celular e tente de novo.',
+  desligado: 'Servidor desligado agora.',
+  desligadoDetalhe: 'No Shimo Lab: Shimo Games > Ligar servidor, com o acesso aberto.',
+  inacessivel: 'Servidor inacessível ou endereço desatualizado.',
+  inacessivelDetalhe: 'Confira no Shimo Lab se o servidor está ligado e o acesso aberto. O app continua tentando sozinho.',
+};
+
+/** fetch com prazo: sem isso, um túnel morto pode deixar a tela pendurada. */
+async function fetchPrazo(url, opcoes = {}, ms = 8000) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  try { return await fetch(url, { ...opcoes, signal: ctl.signal }); }
+  finally { clearTimeout(t); }
+}
+
 // ───────── onde está o servidor ─────────
 // Aberto pelo próprio servidor (túnel ou rede local): mesmo endereço.
-// Aberto pelo site fixo (GitHub Pages): o endereço atual do servidor fica num gist,
-// que o celular atualiza sempre que o túnel muda.
+// No aplicativo (Capacitor) a página mora no aparelho, então o endereço
+// atual do servidor é descoberto pelo gist, que o celular atualiza sempre
+// que o túnel muda (e renova de vez em quando, como batimento).
 const GIST = '635e19c738c7db167a175d980ec910e5';
-// No aplicativo (Capacitor) a página mora no aparelho, então o servidor
-// também é descoberto pelo gist, igual no site fixo.
 export const noApp = Boolean(window.Capacitor?.isNativePlatform?.());
 export const siteFixo = noApp || location.hostname.endsWith('.github.io');
 const CHAVE_SERVIDOR = 'sg.servidor';
 let servidor = siteFixo ? localStorage.getItem(CHAVE_SERVIDOR) : location.origin;
 
-/** Busca o endereço atual no gist. Devolve a url ou null (servidor desligado). */
+/** Busca o endereço atual no gist. Devolve { url, em } (url null = desligado). */
 async function lerGist() {
   const rotas = [
     async () => {
-      const r = await fetch(`https://api.github.com/gists/${GIST}`, { cache: 'no-store' });
+      const r = await fetchPrazo(`https://api.github.com/gists/${GIST}`, { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
       return JSON.parse((await r.json()).files['servidor.json'].content);
     },
     async () => { // se a API do GitHub negar (limite por IP), vai pelo arquivo cru
-      const r = await fetch(`https://gist.githubusercontent.com/nilureshimo/${GIST}/raw/servidor.json?t=${Date.now()}`, { cache: 'no-store' });
+      const r = await fetchPrazo(`https://gist.githubusercontent.com/nilureshimo/${GIST}/raw/servidor.json?t=${Date.now()}`, { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
       return r.json();
     },
   ];
   for (const rota of rotas) {
     try {
-      const url = (await rota()).url || null;
+      const dados = await rota();
+      const url = dados?.url || null;
       // só aceita endereço de túnel (https) ou da rede local: nada de mandar o login pra outro lugar
-      return url && /^(https:\/\/[a-z0-9-]+\.trycloudflare\.com|https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(url) ? url : null;
+      const ok = url && /^(https:\/\/[a-z0-9-]+\.trycloudflare\.com|https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(url);
+      return { url: ok ? url : null, em: Number(dados?.em) || null };
     } catch { /* tenta a próxima */ }
   }
   throw new Error('sem-gist');
 }
 
-/** Atualiza o endereço do servidor (só no site fixo). true se achou um. */
+/** Atualiza o endereço do servidor (só no app/site fixo). true se achou um. */
 export async function descobrirServidor() {
   if (!siteFixo) return true;
+  if (navigator.onLine === false) {
+    definirFase('sem-internet', MSG.semInternet);
+    return Boolean(servidor);
+  }
   try {
-    servidor = await lerGist();
+    const { url, em } = await lerGist();
+    servidor = url;
+    estado.enderecoEm = em;
     if (servidor) localStorage.setItem(CHAVE_SERVIDOR, servidor);
     else localStorage.removeItem(CHAVE_SERVIDOR);
-    estado.servidorDesligado = !servidor;
-  } catch { /* sem internet: fica com o último conhecido */ }
-  mudou('conexao');
+    if (!servidor) definirFase('servidor-desligado', MSG.desligado, MSG.desligadoDetalhe);
+    else mudou('conexao');
+  } catch {
+    // não deu pra falar com o GitHub: sem internet (ou GitHub fora do ar)
+    definirFase('sem-internet', MSG.semInternet);
+  }
   return Boolean(servidor);
 }
 
@@ -77,17 +121,22 @@ export const sessao = () => localStorage.getItem(CHAVE);
 export function salvarSessao(s) { if (s) localStorage.setItem(CHAVE, s); else localStorage.removeItem(CHAVE); }
 
 export async function api(caminho, corpo) {
-  if (!servidor && !(await descobrirServidor())) throw new Error('O servidor está desligado agora. Tente mais tarde.');
-  const pedir = () => fetch(`${servidor}${caminho}`, {
+  if (!servidor && !(await descobrirServidor())) {
+    throw new Error(estado.mensagemConexao || MSG.desligado);
+  }
+  const pedir = () => fetchPrazo(`${servidor}${caminho}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(corpo || {}),
-  });
+  }, 12_000);
   let r;
   try { r = await pedir(); } catch {
     // endereço velho? busca o novo e tenta mais uma vez
-    if (!siteFixo || !(await descobrirServidor())) throw new Error('Sem conexão com o servidor.');
-    r = await pedir().catch(() => { throw new Error('Sem conexão com o servidor.'); });
+    const antes = servidor;
+    if (!siteFixo || !(await descobrirServidor()) || servidor === antes) {
+      throw new Error(estado.faseConexao === 'sem-internet' ? MSG.semInternet : MSG.inacessivel);
+    }
+    r = await pedir().catch(() => { throw new Error(MSG.inacessivel); });
   }
   const dados = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(dados.erro || 'Não deu certo. Tente de novo.');
@@ -100,45 +149,109 @@ let ws = null;
 let tentativas = 0;
 let fila = [];
 let salaQuerida = null; // a sala que a tela quer ver (pra voltar nela ao reconectar)
+let timer = null;
+let prazoWs = null;
+let forcarDescoberta = false; // "Tentar de novo" sempre reconsulta o gist
+
+function agendar(ms) {
+  clearTimeout(timer);
+  timer = setTimeout(conectar, ms);
+}
+
+/** Espera entre tentativas: cresce até 30s e para aí (sem martelar). */
+const espera = () => Math.min(30_000, 1000 * 2 ** Math.max(0, tentativas - 1));
+
+function detalheEndereco() {
+  const em = estado.enderecoEm;
+  if (!em) return MSG.inacessivelDetalhe;
+  const min = Math.floor((Date.now() - em) / 60_000);
+  if (min < 20) return MSG.inacessivelDetalhe;
+  const idade = min < 60 ? `${min} min` : min < 60 * 24 ? `${Math.floor(min / 60)} h` : `${Math.floor(min / (60 * 24))} dia(s)`;
+  return `O endereço foi publicado há ${idade} e pode ser de um túnel que já morreu. ${MSG.inacessivelDetalhe}`;
+}
 
 export async function conectar() {
-  // no site fixo: a cada 2 falhas seguidas, pergunta de novo onde o servidor está (o túnel pode ter mudado)
-  if (siteFixo && (!servidor || tentativas % 2 === 1)) await descobrirServidor();
-  if (!servidor) { // desligado: tenta de novo daqui a pouco
-    tentativas++;
-    setTimeout(conectar, 15_000);
+  if (ws && (ws.readyState === 0 || ws.readyState === 1)) return; // já conectando/conectado
+  clearTimeout(timer);
+  if (navigator.onLine === false) {
+    definirFase('sem-internet', MSG.semInternet);
+    agendar(15_000);
     return;
   }
+  // a cada falha, pergunta de novo onde o servidor está (o túnel pode ter mudado)
+  if (siteFixo && (!servidor || tentativas >= 1 || forcarDescoberta)) { forcarDescoberta = false; await descobrirServidor(); }
+  if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+  if (!servidor) { // desligado ou sem internet: o motivo já está no estado
+    tentativas++;
+    estado.tentativasConexao = tentativas;
+    agendar(15_000);
+    return;
+  }
+  if (tentativas === 0) definirFase('conectando', 'Conectando...');
+  else if (tentativas < 2) definirFase('reconectando', 'Reconectando...');
+  // com 2+ falhas a mensagem de "inacessível" fica visível enquanto tenta
+
   const url = `${servidor.replace(/^http/, 'ws')}/ws`;
-  ws = new WebSocket(url);
-  ws.onopen = () => {
+  let atual;
+  try { atual = new WebSocket(url); } catch {
+    tentativas++;
+    estado.tentativasConexao = tentativas;
+    definirFase('inacessivel', MSG.inacessivel, detalheEndereco());
+    agendar(espera());
+    return;
+  }
+  ws = atual;
+  // túnel morto às vezes nem recusa: só fica pendurado. Dá prazo e desiste.
+  prazoWs = setTimeout(() => { if (atual.readyState === 0) atual.close(); }, 10_000);
+  atual.onopen = () => {
+    clearTimeout(prazoWs);
     tentativas = 0;
-    estado.servidorDesligado = false;
+    estado.tentativasConexao = 0;
     estado.conectado = true;
-    ws.send(JSON.stringify({ t: 'ola', sessao: sessao() }));
-    if (salaQuerida) ws.send(JSON.stringify({ t: 'sala.entrar', id: salaQuerida }));
-    for (const m of fila) ws.send(m);
+    definirFase('conectado', '');
+    atual.send(JSON.stringify({ t: 'ola', sessao: sessao() }));
+    if (salaQuerida) atual.send(JSON.stringify({ t: 'sala.entrar', id: salaQuerida }));
+    for (const m of fila) atual.send(m);
     fila = [];
-    mudou('conexao');
   };
-  ws.onmessage = (ev) => {
+  atual.onmessage = (ev) => {
     let m;
     try { m = JSON.parse(ev.data); } catch { return; }
     receber(m);
   };
-  ws.onclose = () => {
+  atual.onclose = () => {
+    if (atual.ignorarFechamento) return; // fechado pelo "Tentar de novo"
+    clearTimeout(prazoWs);
+    if (ws === atual) ws = null;
     estado.conectado = false;
-    mudou('conexao');
-    const espera = Math.min(8000, 400 * 2 ** tentativas++);
-    setTimeout(conectar, espera);
+    tentativas++;
+    estado.tentativasConexao = tentativas;
+    if (navigator.onLine === false) definirFase('sem-internet', MSG.semInternet);
+    else if (tentativas >= 2) definirFase('inacessivel', MSG.inacessivel, detalheEndereco());
+    else definirFase('reconectando', 'Reconectando...');
+    agendar(espera());
   };
-  ws.onerror = () => {};
+  atual.onerror = () => { try { atual.close(); } catch { /* o onclose cuida */ } };
 }
+
+/** Botão "Tentar de novo": zera a espera e tenta na hora. */
+export function tentarDeNovo() {
+  forcarDescoberta = true;
+  tentativas = 0;
+  estado.tentativasConexao = 0;
+  clearTimeout(timer);
+  if (ws && ws.readyState !== 1) { ws.ignorarFechamento = true; try { ws.close(); } catch { /* ok */ } ws = null; }
+  if (!estado.conectado) definirFase('conectando', 'Conectando...');
+  conectar();
+}
+
+addEventListener('online', () => { if (!estado.conectado) tentarDeNovo(); });
+addEventListener('offline', () => definirFase('sem-internet', MSG.semInternet));
 
 export function enviar(t, dados = {}) {
   const m = JSON.stringify({ t, ...dados });
   if (ws?.readyState === 1) ws.send(m);
-  else fila.push(m);
+  else { fila.push(m); if (fila.length > 50) fila.shift(); }
 }
 
 /** A tela de sala chama isso: entra (e volta sozinha se a conexão cair). */
