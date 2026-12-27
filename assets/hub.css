@@ -1,0 +1,255 @@
+/* Shimo Hub — preto, brilho de baixo, grade fina, partículas quase invisíveis. */
+* { box-sizing: border-box; }
+
+html { color-scheme: dark; }
+
+body {
+  margin: 0;
+  background: #000;
+  color: #fff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: #fff;
+  color: #000;
+  padding: 12px 16px;
+  z-index: 10;
+}
+.skip-link:focus { left: 12px; top: 12px; }
+
+/* Fundo fixo em camadas: grade, brilho e partículas nunca cortam no meio. */
+.fundo { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.fundo-grade {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: linear-gradient(to top, #000 30%, transparent 92%);
+  mask-image: linear-gradient(to top, #000 30%, transparent 92%);
+}
+.fundo-brilho {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 90% 46% at 50% 108%, rgba(255,255,255,.34), transparent 68%),
+    radial-gradient(ellipse 55% 30% at 50% 104%, rgba(255,255,255,.22), transparent 70%);
+}
+#particulas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .35; }
+
+.pagina {
+  position: relative;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 72px 24px 48px;
+}
+
+.topo { text-align: center; margin-bottom: 56px; }
+.marca {
+  margin: 0 0 10px;
+  font-size: .85rem;
+  font-weight: 700;
+  letter-spacing: .42em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.62);
+}
+.topo h1 {
+  margin: 0;
+  font-size: clamp(2.6rem, 7vw, 4.2rem);
+  line-height: 1.02;
+  letter-spacing: -.03em;
+  font-weight: 800;
+}
+.frase { margin: 14px 0 0; color: rgba(255,255,255,.72); font-size: 1.05rem; }
+
+.produtos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.cartao {
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 20px;
+  padding: 36px 32px 32px;
+  background: rgba(255,255,255,.03);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.simbolo { width: 168px; height: 168px; }
+.simbolo-flux { width: 196px; height: 196px; margin: -14px 0; }
+.cartao h2 { margin: 22px 0 8px; font-size: 1.7rem; letter-spacing: -.02em; }
+.descricao { margin: 0 0 26px; color: rgba(255,255,255,.72); max-width: 32ch; }
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 14px 30px;
+  border-radius: 999px;
+  background: #fff;
+  color: #000;
+  font-weight: 700;
+  font-size: 1.02rem;
+  text-decoration: none;
+  box-shadow: 0 10px 34px rgba(255,255,255,.22);
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.botao:hover { transform: translateY(-2px); box-shadow: 0 16px 40px rgba(255,255,255,.3); }
+.botao:focus-visible, a:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.meta { margin: 14px 0 0; font-size: .9rem; color: rgba(255,255,255,.58); }
+
+.cartao-breve .simbolo { opacity: .92; }
+.breve {
+  margin: auto 0 0;
+  padding-top: 4px;
+  min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  letter-spacing: .3em;
+  text-transform: uppercase;
+  font-size: .82rem;
+  color: rgba(255,255,255,.55);
+}
+
+.instalar { max-width: 640px; margin: 64px auto 0; }
+.instalar h2 { font-size: 1.45rem; letter-spacing: -.02em; margin: 0 0 20px; }
+.instalar ol { margin: 0; padding: 0; list-style: none; counter-reset: passo; }
+.instalar li {
+  counter-increment: passo;
+  position: relative;
+  padding: 4px 0 18px 58px;
+  color: rgba(255,255,255,.82);
+}
+.instalar li::before {
+  content: counter(passo, decimal-leading-zero);
+  position: absolute;
+  left: 0; top: 0;
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: transparent;
+  -webkit-text-stroke: 1.4px rgba(255,255,255,.75);
+}
+.instalar strong { color: #fff; }
+.aviso {
+  margin: 8px 0 0;
+  padding: 16px 18px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 14px;
+  background: rgba(255,255,255,.03);
+  color: rgba(255,255,255,.75);
+  font-size: .95rem;
+}
+
+.rodape {
+  margin-top: 64px;
+  text-align: center;
+  color: rgba(255,255,255,.45);
+  font-size: .9rem;
+}
+
+@media (max-width: 560px) {
+  .pagina { padding: 48px 18px 40px; }
+  .topo { margin-bottom: 40px; }
+  .cartao { padding: 30px 24px 28px; }
+  .botao { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .botao { transition: none; }
+  .botao:hover { transform: none; }
+  #particulas { display: none; }
+}
+
+/* --- Hub: fundo travado na viewport, navegação e páginas de produto --- */
+.fundo {
+  position: fixed; inset: 0; z-index: -1;
+  width: 100vw; height: 100vh; height: 100dvh;
+  overflow: hidden; pointer-events: none;
+  transform: translateZ(0);
+}
+.fundo-grade, .fundo-brilho, #particulas { position: absolute; inset: 0; }
+.barra {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px clamp(18px, 4vw, 40px);
+  background: rgba(0,0,0,.55);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.barra-marca {
+  color: #fff; text-decoration: none; font-weight: 800;
+  letter-spacing: .34em; text-transform: uppercase; font-size: .95rem;
+  min-height: 44px; display: inline-flex; align-items: center;
+}
+.barra-nav { display: flex; gap: 6px; }
+.barra-nav a {
+  color: rgba(255,255,255,.68); text-decoration: none; font-weight: 600;
+  padding: 10px 16px; border-radius: 999px; min-height: 44px;
+  display: inline-flex; align-items: center;
+}
+.barra-nav a:hover { color: #fff; background: rgba(255,255,255,.08); }
+.barra-nav a.atual { color: #000; background: #fff; }
+.pagina { padding-top: 132px; }
+.hero { text-align: center; margin-bottom: 56px; }
+.hero h1 {
+  margin: 0; font-size: clamp(2.8rem, 8vw, 4.6rem);
+  line-height: 1.02; letter-spacing: -.03em; font-weight: 800;
+}
+.hero .frase { max-width: 46ch; margin-left: auto; margin-right: auto; }
+a.cartao { color: inherit; text-decoration: none; transition: transform .16s ease, border-color .16s ease; }
+a.cartao:hover { transform: translateY(-3px); border-color: rgba(255,255,255,.32); }
+.cartao-link { margin-top: auto; font-weight: 700; color: #fff; }
+.produto-hero { text-align: center; margin-bottom: 64px; }
+.produto-hero h1 {
+  margin: 18px 0 0; font-size: clamp(2.6rem, 7vw, 4.2rem);
+  line-height: 1.02; letter-spacing: -.03em; font-weight: 800;
+}
+.produto-hero .frase { max-width: 48ch; margin: 14px auto 30px; }
+.simbolo-grande { width: 220px; height: 220px; }
+.produto-hero .simbolo-flux { width: 252px; height: 252px; margin: -16px 0; }
+.secao { max-width: 860px; margin: 0 auto 56px; }
+.secao h2 { font-size: 1.45rem; letter-spacing: -.02em; margin: 0 0 20px; }
+.grade-itens {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;
+}
+.item {
+  border: 1px solid rgba(255,255,255,.14); border-radius: 16px;
+  padding: 22px; background: rgba(255,255,255,.03);
+}
+.item h3 { margin: 0 0 6px; font-size: 1.08rem; }
+.item p { margin: 0; color: rgba(255,255,255,.72); font-size: .95rem; }
+.tag {
+  display: inline-block; margin-top: 14px; padding: 4px 12px;
+  border: 1px solid rgba(255,255,255,.25); border-radius: 999px;
+  font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  color: rgba(255,255,255,.75);
+}
+@media (prefers-reduced-motion: reduce) {
+  a.cartao { transition: none; }
+  a.cartao:hover { transform: none; }
+}
+
+
+/* Mobile: garante navegação e cartões adaptados em telas estreitas */
+a{color:inherit;text-decoration:none}
+@media (max-width:560px){
+  .barra{padding-left:20px;padding-right:20px}
+  .barra-nav{gap:16px;font-size:15px}
+  .pagina{padding-left:20px;padding-right:20px}
+  .hero h1{font-size:42px;line-height:1.08}
+  .cartao{padding:28px 20px}
+  .simbolo{max-width:190px}
+}
