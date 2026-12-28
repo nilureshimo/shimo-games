@@ -3,7 +3,7 @@
 import {
   noApp, conexao, aoMudarConexao, descobrirServidor,
   sessao, usuarioSalvo, guardarSessao, entrar,
-  criarJob, listarJobs, cancelarJob, baixarArquivo,
+  analisarLink, criarJob, listarJobs, cancelarJob, baixarArquivo,
   versaoInstalada, procurarAtualizacao,
 } from "./servidor.js";
 
@@ -55,7 +55,6 @@ function recado(texto) {
 
 const SETA = `<svg viewBox="0 0 512 512" aria-hidden="true"><defs><mask id="corte-seta"><rect width="512" height="512" fill="#fff"/><polygon points="60,300 452,144 452,174 60,330" fill="#000"/></mask></defs><g mask="url(#corte-seta)" fill="#fff"><polygon points="206,118 306,74 306,238 384,238 256,378 128,238 206,238"/><polygon points="148,410 384,410 362,462 126,462"/></g></svg>`;
 const ICO = {
-  auto: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
   video: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="15" height="14" rx="3"/><path d="M17.5 10.5 21.5 8v8l-4-2.5"/></svg>',
   audio: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg>',
   imagem: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 18 5-5 3.5 3.5L16 13l4 4"/></svg>',
@@ -82,20 +81,30 @@ document.addEventListener("dragstart", (e) => e.preventDefault());
 const ATIVOS = new Set(["fila", "baixando", "convertendo"]);
 const ROTULO_ESTADO = { fila: "Na fila", baixando: "Baixando", convertendo: "Convertendo",
   pronto: "Pronto", erro: "Erro", cancelado: "Cancelado" };
-const FORMATOS = [
-  ["auto", "Automático", ""],
-  ["video", "Vídeo", "MP4"],
-  ["audio", "Áudio", "MP3"],
-  ["imagem", "Imagem", ""],
-  ["arquivo", "Arquivo", ""],
-];
-const QUALIDADES = [["melhor", "Melhor"], ["720p", "720p"], ["480p", "480p"]];
-
 let aba = "inicio"; // inicio | downloads | perfil
 let jobs = [];
-let formato = "auto";
-let qualidade = "melhor";
 let linkDigitado = "";
+// Opções da última análise, fora do DOM: o polling redesenha a tela sem
+// apagar o que o usuário está olhando.
+let analise = null; // { url, titulo, categorias: [{ nome, opcoes }] }
+let erroNovo = "";
+let analisando = false;
+let urlAnalisando = "";
+let analiseSeq = 0; // invalida análise de link que já foi trocado
+let enviando = null; // "categoria-opcao" do quadradinho tocado
+
+function limparOpcoes() {
+  analise = null;
+  erroNovo = "";
+  analisando = false;
+  urlAnalisando = "";
+  analiseSeq++;
+}
+// Troca o link; se não é mais o link analisado, as opções somem junto.
+function trocarLink(novo) {
+  if (extrairLink(novo) !== analise?.url) limparOpcoes();
+  linkDigitado = novo;
+}
 let timerPoll = null;
 let buscando = false;
 let atualizacao = null;
@@ -152,9 +161,27 @@ function listaJobsHtml(lista) {
     : `<div class="vazio">Nada por aqui ainda.</div>`;
 }
 
+function opcoesHtml() {
+  if (!analise) return "";
+  const travado = analisando || enviando !== null;
+  return `
+    ${analise.titulo ? `<p class="titulo-analise" style="--i:1">${esc(analise.titulo)}</p>` : ""}
+    ${analise.categorias.map((categoria, i) => `
+    <section class="secao opcoes" style="--i:${i + 2}">
+      <div class="secao-topo"><h2>${esc(categoria.nome)}</h2></div>
+      <div class="grade-opcoes">
+        ${categoria.opcoes.map((opcao, j) => `
+          <button type="button" class="quadradinho${enviando === `${i}-${j}` ? " on" : ""}"
+            data-opcao="${i}-${j}" ${travado ? "disabled" : ""}>
+            <b>${esc(opcao.rotulo)}</b>${opcao.detalhe ? `<small>${esc(opcao.detalhe)}</small>` : ""}
+          </button>`).join("")}
+      </div>
+    </section>`).join("")}`;
+}
+
 function telaInicio() {
   const ativos = jobs.filter((j) => ATIVOS.has(j.estado));
-  const mostraQualidade = formato === "auto" || formato === "video";
+  const iAtivos = 2 + (analise?.categorias.length || 0);
   return `
     ${avisoConexaoHtml()}
     ${atualizacao ? `<div class="aviso"><b>Versão nova: v${esc(atualizacao.versao)}</b>
@@ -166,25 +193,12 @@ function telaInicio() {
           placeholder="Cole o link" aria-label="Link pra baixar">${esc(linkDigitado)}</textarea>
         <button type="button" class="btn-colar" data-acao="colar">Colar</button>
       </div>
-      <div class="erro-campo" id="erro-novo" role="alert"></div>
-      <div class="acoes"><button type="button" class="btn solido cheio" data-acao="baixar">Baixar</button></div>
+      <div class="erro-campo" id="erro-novo" role="alert">${esc(erroNovo)}</div>
+      <div class="acoes"><button type="button" class="btn solido cheio" data-acao="baixar"
+        ${analisando || enviando !== null ? "disabled" : ""}>${analisando ? "Analisando..." : "Baixar"}</button></div>
     </section>
-    <section class="secao" style="--i:1">
-      <div class="secao-topo"><h2>Formato</h2></div>
-      <div class="grade">
-        ${FORMATOS.map(([valor, nome, sub]) => `
-          <button type="button" class="cartao-opcao${formato === valor ? " on" : ""}" data-formato="${valor}" aria-pressed="${formato === valor}">
-            <span class="icone">${ICO[valor]}</span><b>${nome}</b>${sub ? `<small>${sub}</small>` : ""}
-          </button>`).join("")}
-      </div>
-    </section>
-    ${mostraQualidade ? `<section class="secao" style="--i:2">
-      <div class="secao-topo"><h2>Qualidade</h2></div>
-      <div class="segmento">
-        ${QUALIDADES.map(([valor, nome]) => `<button type="button" class="${qualidade === valor ? "on" : ""}" data-qualidade="${valor}" aria-pressed="${qualidade === valor}">${nome}</button>`).join("")}
-      </div>
-    </section>` : ""}
-    ${ativos.length ? `<section class="secao" style="--i:3">
+    ${opcoesHtml()}
+    ${ativos.length ? `<section class="secao" style="--i:${iAtivos}">
       <div class="secao-topo"><h2>Baixando agora</h2><span>${ativos.length}</span></div>
       ${listaJobsHtml(ativos)}</section>` : ""}`;
 }
@@ -225,6 +239,9 @@ function telaPerfil() {
 }
 
 function desenhar() {
+  // Redesenho (polling, conexão) não rouba o foco nem o cursor do campo.
+  const focado = document.activeElement?.id === "link" ? document.activeElement : null;
+  const cursor = focado ? [focado.selectionStart, focado.selectionEnd] : null;
   const quem = sessao() ? usuarioSalvo() : "";
   const telas = { inicio: telaInicio, downloads: telaDownloads, perfil: telaPerfil };
   raiz.innerHTML = `
@@ -238,6 +255,13 @@ function desenhar() {
         .map(([valor, nome, icone]) => `<button type="button" class="${aba === valor ? "ativa" : ""}" data-aba="${valor}">${icone}${nome}</button>`).join("")}
     </nav>`;
   ligar();
+  if (cursor) {
+    const campo = raiz.querySelector("#link");
+    if (campo) {
+      campo.focus({ preventScroll: true });
+      try { campo.setSelectionRange(cursor[0], cursor[1]); } catch { /* ok */ }
+    }
+  }
 }
 
 function ligar() {
@@ -253,21 +277,26 @@ function ligar() {
   raiz.querySelector('[data-acao="atualizar"]')?.addEventListener("click", abrirAtualizacao);
   const campo = raiz.querySelector("#link");
   if (campo) {
-    campo.addEventListener("input", () => { linkDigitado = campo.value; });
+    campo.addEventListener("input", () => {
+      linkDigitado = campo.value;
+      const link = extrairLink(campo.value);
+      // Mexeu no link: opções e erro do link anterior somem na hora.
+      if ((analise && link !== analise.url) ||
+          (analisando && link !== urlAnalisando) || erroNovo) {
+        limparOpcoes();
+        desenhar();
+      }
+    });
     campo.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { e.preventDefault(); pedirDownload(); }
+      if (e.key === "Enter") { e.preventDefault(); pedirAnalise(); }
     });
   }
-  raiz.querySelectorAll("[data-formato]").forEach((b) => b.addEventListener("click", () => {
-    formato = b.dataset.formato;
-    desenhar();
-  }));
-  raiz.querySelectorAll("[data-qualidade]").forEach((b) => b.addEventListener("click", () => {
-    qualidade = b.dataset.qualidade;
-    desenhar();
-  }));
   raiz.querySelector('[data-acao="colar"]')?.addEventListener("click", () => colarLink(true));
-  raiz.querySelector('[data-acao="baixar"]')?.addEventListener("click", pedirDownload);
+  raiz.querySelector('[data-acao="baixar"]')?.addEventListener("click", pedirAnalise);
+  raiz.querySelectorAll("[data-opcao]").forEach((b) => b.addEventListener("click", () => {
+    const [i, j] = b.dataset.opcao.split("-").map(Number);
+    baixarOpcao(i, j);
+  }));
   raiz.querySelectorAll('[data-acao="cancelar"]').forEach((b) =>
     b.addEventListener("click", () => cancelar(b.dataset.id, b)));
   raiz.querySelectorAll('[data-acao="salvar"]').forEach((b) =>
@@ -276,13 +305,14 @@ function ligar() {
     b.addEventListener("click", () => salvarNoCelular(b.dataset.id, true)));
   raiz.querySelectorAll('[data-acao="tentar-link"]').forEach((b) =>
     b.addEventListener("click", () => {
-      linkDigitado = b.dataset.url || "";
+      trocarLink(b.dataset.url || "");
       aba = "inicio";
       desenhar();
     }));
   raiz.querySelector('[data-acao="sair"]')?.addEventListener("click", () => {
     guardarSessao(null);
     jobs = [];
+    limparOpcoes();
     desenhar();
     atualizarJobs(true);
   });
@@ -308,6 +338,7 @@ function ligar() {
       await entrar(nome, senha);
       erroPerfil = "";
       jobs = [];
+      limparOpcoes();
       desenhar();
       atualizarJobs(true);
     } catch (err) {
@@ -337,7 +368,7 @@ async function colarAutomatico() {
   const link = extrairLink(await lerClipboard());
   if (!link || link === ultimoClipboard) return;
   ultimoClipboard = link;
-  linkDigitado = link;
+  trocarLink(link);
   desenhar();
 }
 async function colarLink(avisar) {
@@ -349,36 +380,75 @@ async function colarLink(avisar) {
     return;
   }
   ultimoClipboard = link;
-  linkDigitado = link;
+  trocarLink(link);
   desenhar();
 }
 
 // ---------- ações ----------
 
-async function pedirDownload() {
-  const campo = raiz.querySelector("#link");
-  const link = extrairLink(campo?.value || linkDigitado);
+async function pedirAnalise() {
+  if (analisando || enviando !== null) return;
+  const link = extrairLink(raiz.querySelector("#link")?.value || linkDigitado);
   if (!link) {
-    const el = raiz.querySelector("#erro-novo");
-    if (el) el.textContent = "Cole um link válido.";
-    campo?.focus();
+    limparOpcoes();
+    erroNovo = "Cole um link válido.";
+    desenhar();
+    raiz.querySelector("#link")?.focus();
     return;
   }
-  const btn = raiz.querySelector('[data-acao="baixar"]');
-  btn.disabled = true;
-  btn.textContent = "Enviando...";
+  const seq = ++analiseSeq;
+  analisando = true;
+  urlAnalisando = link;
+  analise = null;
+  erroNovo = "";
+  desenhar();
   try {
-    await criarJob(link, formato, formato === "audio" ? "audio" : qualidade);
-    linkDigitado = "";
-    ultimoClipboard = link; // não cola o mesmo de novo sozinho
+    const r = await analisarLink(link);
+    if (seq !== analiseSeq) return; // link trocou no meio da análise
+    const categorias = (Array.isArray(r?.categorias) ? r.categorias : [])
+      .map((c) => ({
+        nome: String(c?.nome || ""),
+        opcoes: (Array.isArray(c?.opcoes) ? c.opcoes : []).filter((o) => o?.rotulo),
+      }))
+      .filter((c) => c.nome && c.opcoes.length);
+    if (!categorias.length) throw new Error("Nenhuma opção pra esse link.");
+    analise = { url: link, titulo: String(r?.titulo || "").trim(), categorias };
+  } catch (err) {
+    if (seq !== analiseSeq) return;
+    erroNovo = err.message || "Não deu pra analisar esse link.";
+  } finally {
+    if (seq === analiseSeq) {
+      analisando = false;
+      urlAnalisando = "";
+      desenhar();
+    }
+  }
+}
+
+async function baixarOpcao(i, j) {
+  if (analisando || enviando !== null) return;
+  const opcao = analise?.categorias[i]?.opcoes[j];
+  if (!opcao) return;
+  const url = analise.url;
+  enviando = `${i}-${j}`;
+  erroNovo = "";
+  desenhar();
+  try {
+    await criarJob(url, opcao.escolha);
+    ultimoClipboard = url; // não cola o mesmo de novo sozinho
+    if (analise?.url === url) {
+      analise = null;
+      linkDigitado = "";
+    }
+    enviando = null;
     aba = "downloads";
     desenhar();
     await atualizarJobs(true);
   } catch (err) {
-    desenhar();
-    const el = raiz.querySelector("#erro-novo");
-    if (el) el.textContent = err.message;
-    else recado(err.message);
+    enviando = null;
+    erroNovo = err.message || "Não deu pra baixar.";
+    desenhar(); // opções continuam na tela
+    recado(erroNovo);
   }
 }
 
@@ -505,16 +575,7 @@ async function atualizarJobs(forcar = false) {
     lista.sort((a, b) => (Date.parse(b.criadoEm) || b.criadoEm || 0) - (Date.parse(a.criadoEm) || a.criadoEm || 0));
     const mudou = JSON.stringify(lista) !== JSON.stringify(jobs);
     jobs = lista;
-    if (mudou || forcar) {
-      const digitando = document.activeElement?.id === "link";
-      const posicao = digitando ? document.activeElement.selectionStart : null;
-      desenhar();
-      if (digitando) {
-        const campo = raiz.querySelector("#link");
-        campo?.focus({ preventScroll: true });
-        try { campo.setSelectionRange(posicao, posicao); } catch { /* ok */ }
-      }
-    }
+    if (mudou || forcar) desenhar(); // opções e foco sobrevivem (estado fora do DOM)
   } catch {
     desenhar(); // aviso de conexão
   } finally {
@@ -541,7 +602,7 @@ document.addEventListener("visibilitychange", () => {
 function receberLink(texto) {
   const link = extrairLink(texto);
   if (!link) return;
-  linkDigitado = link;
+  trocarLink(link);
   ultimoClipboard = link;
   aba = "inicio";
   desenhar();

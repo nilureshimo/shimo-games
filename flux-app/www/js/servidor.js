@@ -142,25 +142,28 @@ class ErroApi extends Error {
  * gist e tenta mais uma vez (o túnel pode ter mudado). Erros do servidor
  * viram Error com a mensagem dele (campo "erro") e .status HTTP.
  */
-export async function api(metodo, caminho, corpo) {
+export async function api(metodo, caminho, corpo, timeoutMs = 12000) {
   if (!servidor && !(await descobrirServidor())) {
-    throw new ErroApi(conexao.mensagem, 0);
+    throw new ErroApi(conexao.mensagem || MSG.inacessivel, 0);
   }
   const pedir = () => fetchPrazo(`${servidor}${caminho}`, {
     method: metodo,
     headers: cabecalhos(corpo !== undefined),
     body: corpo === undefined ? undefined : JSON.stringify(corpo),
-  });
+  }, timeoutMs);
   let resposta;
   try {
     resposta = await pedir();
-  } catch {
+  } catch (err) {
+    // Estourou o prazo: não é endereço velho, então nada de repetir a
+    // chamada (a análise levaria o dobro do tempo pra falhar de novo).
+    if (err?.name === "AbortError") throw new ErroApi("Demorou demais. Tente de novo.", 0);
     const antes = servidor;
     if (!(await descobrirServidor()) || servidor === antes) {
       if (conexao.fase !== "sem-internet" && conexao.fase !== "desligado") {
         definirConexao("inacessivel", MSG.inacessivel, MSG.inacessivelDetalhe);
       }
-      throw new ErroApi(conexao.mensagem, 0);
+      throw new ErroApi(conexao.mensagem || MSG.inacessivel, 0);
     }
     try {
       resposta = await pedir();
@@ -193,10 +196,22 @@ export async function entrar(usuario, senha) {
   return r;
 }
 
-// ---------- downloads (contrato /flux/jobs) ----------
+// ---------- downloads (contrato /flux/analisar + /flux/jobs) ----------
 
-export const criarJob = (url, tipo, qualidade) =>
-  api("POST", "/flux/jobs", { url, tipo, qualidade });
+/**
+ * Analisa o link e devolve { titulo, categorias: [{ nome, opcoes:
+ * [{ rotulo, detalhe, escolha }] }] }. Pode levar ~60s, daí o prazo maior.
+ */
+export const analisarLink = (url) => api("POST", "/flux/analisar", { url }, 90000);
+
+/** Cria o download na opção escolhida (a "escolha" vem da análise). */
+export const criarJob = (url, escolha) =>
+  api("POST", "/flux/jobs", {
+    url,
+    tipo: escolha?.tipo,
+    qualidade: escolha?.qualidade,
+    opcao: escolha,
+  });
 
 export async function listarJobs() {
   const r = await api("GET", "/flux/jobs");
