@@ -1,0 +1,347 @@
+# Build do APK do Shimo Central.
+#
+# Como ligar (1 minuto, uma vez só): abra o link
+# https://github.com/nilureshimo/shimo-hub/new/main?filename=.github/workflows/build-central.yml
+# cole este arquivo inteiro e confirme com "Commit changes". O build
+# roda sozinho no commit (e em todo push que mexer em central-app/).
+#
+# O projeto nativo android/ não é commitado: nasce aqui no CI com
+# `cap add android`, a partir de central-app/capacitor.config.json +
+# central-app/www/. Ícones, versão e assinatura são aplicados só aqui.
+#
+# Releases: tag "central-v1.0.N" publicada como PRERELEASE, de propósito.
+# Assim o Central nunca ocupa o "latest" do repo — o link fixo do
+# Shimo Games (releases/latest/download/shimo-games.apk) continua
+# valendo, e o hub acha a release do Central filtrando a tag.
+
+name: Build Central APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "central-app/**"
+      - ".github/workflows/build-central.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-central
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Compilar APK do Central e publicar release
+    runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: 1.0.${{ github.run_number }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: central-app/package.json
+
+      - name: Setup Java (Temurin 21)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Python (ícones com Pillow)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependências e gerar projeto Android
+        working-directory: central-app
+        shell: bash
+        run: |
+          set -euo pipefail
+          # postinstall gera os PNGs do ícone (gerar-icone.js)
+          npm install
+          test -f www/img/icone-512.png
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+
+      - name: Gerar ícones do Android e splash
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet pillow
+          python3 <<'PY'
+          import glob
+          import os
+          from PIL import Image, ImageDraw
+
+          fonte = Image.open("central-app/www/img/icone-512.png").convert("RGBA")
+          res = "central-app/android/app/src/main/res"
+
+          def em(tamanho):
+              return fonte.resize((tamanho, tamanho), Image.LANCZOS)
+
+          def redondo(tamanho):
+              img = em(tamanho)
+              mascara = Image.new("L", (tamanho, tamanho), 0)
+              ImageDraw.Draw(mascara).ellipse((0, 0, tamanho, tamanho), fill=255)
+              img.putalpha(mascara)
+              return img
+
+          def frente(tamanho):
+              # adaptive icon: desenho a ~72% pra caber no recorte do launcher
+              tela = Image.new("RGBA", (tamanho, tamanho), (0, 0, 0, 0))
+              dentro = max(1, round(tamanho * 0.72))
+              canto = (tamanho - dentro) // 2
+              tela.alpha_composite(em(dentro), (canto, canto))
+              return tela
+
+          for densidade, tamanho in [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96),
+                                     ("xxhdpi", 144), ("xxxhdpi", 192)]:
+              pasta = os.path.join(res, f"mipmap-{densidade}")
+              os.makedirs(pasta, exist_ok=True)
+              em(tamanho).save(os.path.join(pasta, "ic_launcher.png"))
+              redondo(tamanho).save(os.path.join(pasta, "ic_launcher_round.png"))
+              frente(tamanho).save(os.path.join(pasta, "ic_launcher_foreground.png"))
+              print(f"mipmap-{densidade}: {tamanho}x{tamanho}")
+
+          adaptativo = (
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+              '    <background android:drawable="@color/ic_launcher_background"/>\n'
+              '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+              "</adaptive-icon>\n"
+          )
+          pasta = os.path.join(res, "mipmap-anydpi-v26")
+          os.makedirs(pasta, exist_ok=True)
+          for nome in ("ic_launcher.xml", "ic_launcher_round.xml"):
+              with open(os.path.join(pasta, nome), "w", encoding="utf-8") as f:
+                  f.write(adaptativo)
+
+          valores = os.path.join(res, "values")
+          os.makedirs(valores, exist_ok=True)
+          cor = os.path.join(valores, "ic_launcher_background.xml")
+          if not os.path.exists(cor):
+              with open(cor, "w", encoding="utf-8") as f:
+                  f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+                          '    <color name="ic_launcher_background">#000000</color>\n'
+                          "</resources>\n")
+
+          def splash(largura, altura):
+              tela = Image.new("RGBA", (largura, altura), (0, 0, 0, 255))
+              lado = max(1, round(min(largura, altura) * 0.4))
+              tela.alpha_composite(em(lado), ((largura - lado) // 2, (altura - lado) // 2))
+              return tela
+
+          existentes = sorted(glob.glob(os.path.join(res, "drawable*", "splash.png")))
+          if existentes:
+              for caminho in existentes:
+                  with Image.open(caminho) as antigo:
+                      splash(*antigo.size).save(caminho)
+                  print(f"splash atualizado: {caminho}")
+          else:
+              pasta = os.path.join(res, "drawable")
+              os.makedirs(pasta, exist_ok=True)
+              splash(1080, 1920).save(os.path.join(pasta, "splash.png"))
+              print("splash criado: drawable/splash.png")
+          PY
+
+      - name: Sincronizar interface (www) com o projeto Android
+        working-directory: central-app
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx cap sync android
+
+      - name: Aplicar versão no build.gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          import os
+          import re
+          import sys
+
+          caminho = "central-app/android/app/build.gradle"
+          with open(caminho, encoding="utf-8") as f:
+              texto = f.read()
+          texto, n_codigo = re.subn(r"versionCode\s+\d+",
+                                    f"versionCode {os.environ['VERSION_CODE']}",
+                                    texto, count=1)
+          texto, n_nome = re.subn(r'versionName\s+"[^"]*"',
+                                  f'versionName "{os.environ["VERSION_NAME"]}"',
+                                  texto, count=1)
+          if n_codigo != 1 or n_nome != 1:
+              sys.exit(f"::error::versionCode/versionName não encontrados em {caminho} "
+                       f"(trocas: {n_codigo}/{n_nome}). O template pode ter mudado.")
+          with open(caminho, "w", encoding="utf-8") as f:
+              f.write(texto)
+          print(f"Versão aplicada: {os.environ['VERSION_NAME']} "
+                f"(versionCode {os.environ['VERSION_CODE']})")
+          PY
+
+      - name: Checar secrets de assinatura
+        id: signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Só testa se existem; nunca imprime os valores.
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] \
+             && [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] \
+             && [ -n "${ANDROID_KEY_ALIAS:-}" ] \
+             && [ -n "${ANDROID_KEY_PASSWORD:-}" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Secrets de assinatura presentes: build release assinado."
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Secrets de assinatura ausentes/incompletos: build debug temporário."
+          fi
+
+      - name: Compilar APK release (assinado)
+        id: build_release
+        if: steps.signing.outputs.available == 'true'
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_PATH="$RUNNER_TEMP/shimo-release.keystore"
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          export ANDROID_KEYSTORE_PATH="$KEYSTORE_PATH"
+
+          # Senhas lidas pelo Gradle do ambiente; nenhum secret vai pra arquivo.
+          python3 <<'PY'
+          import re
+          import sys
+
+          caminho = "central-app/android/app/build.gradle"
+          with open(caminho, encoding="utf-8") as f:
+              texto = f.read()
+          if "signingConfigs" in texto:
+              sys.exit(f"::error::{caminho} já contém signingConfigs; abortando por segurança.")
+          bloco = (
+              "    signingConfigs {\n"
+              "        release {\n"
+              '            storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))\n'
+              '            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")\n'
+              '            keyAlias System.getenv("ANDROID_KEY_ALIAS")\n'
+              '            keyPassword System.getenv("ANDROID_KEY_PASSWORD")\n'
+              "        }\n"
+              "    }\n"
+          )
+          texto, n_bloco = re.subn(r"(?m)^(\s*)buildTypes\s*\{",
+                                   bloco + r"\1buildTypes {", texto, count=1)
+          texto, n_uso = re.subn(r"(buildTypes\s*\{\s*release\s*\{)",
+                                 r"\1\n            signingConfig signingConfigs.release",
+                                 texto, count=1)
+          if n_bloco != 1 or n_uso != 1:
+              sys.exit(f"::error::Não consegui injetar a assinatura em {caminho} "
+                       f"(bloco={n_bloco}, uso={n_uso}). O template pode ter mudado.")
+          with open(caminho, "w", encoding="utf-8") as f:
+              f.write(texto)
+          print("signingConfigs.release injetado (senhas via ambiente).")
+          PY
+
+          cd central-app/android
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/shimo-central.apk"
+          echo "build_type=release" >> "$GITHUB_OUTPUT"
+
+      - name: Compilar APK debug (sem secrets de assinatura)
+        id: build_debug
+        if: steps.signing.outputs.available != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd central-app/android
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/shimo-central.apk"
+          echo "build_type=debug" >> "$GITHUB_OUTPUT"
+
+      - name: Registrar tipo do build
+        id: build_info
+        shell: bash
+        env:
+          RELEASE_TYPE: ${{ steps.build_release.outputs.build_type }}
+          DEBUG_TYPE: ${{ steps.build_debug.outputs.build_type }}
+        run: |
+          set -euo pipefail
+          BUILD_TYPE="${RELEASE_TYPE:-$DEBUG_TYPE}"
+          if [ -z "$BUILD_TYPE" ]; then
+            echo "::error::Nenhum step de build produziu APK."
+            exit 1
+          fi
+          test -s shimo-central.apk
+          echo "build_type=$BUILD_TYPE" >> "$GITHUB_OUTPUT"
+          ls -lh shimo-central.apk
+          {
+            echo "### Shimo Central $VERSION_NAME"
+            echo ""
+            echo "- Tipo do build: **$BUILD_TYPE**"
+            echo "- versionCode: $VERSION_CODE"
+            echo "- Tag: central-v$VERSION_NAME (prerelease, não ocupa o latest do Games)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar release do Central (prerelease, tag central-v*)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_TYPE: ${{ steps.build_info.outputs.build_type }}
+        run: |
+          set -euo pipefail
+          TAG="central-v$VERSION_NAME"
+          TITULO="Shimo Central $VERSION_NAME"
+          NOTAS="$RUNNER_TEMP/central-release-notes.md"
+
+          cat > "$NOTAS" <<EOF
+          APK do **Shimo Central** para Android, gerado automaticamente pelo GitHub Actions a partir do código deste repositório.
+
+          ## Como instalar
+
+          1. Baixe o arquivo **shimo-central.apk** aqui embaixo (em *Assets*).
+          2. Abra o arquivo no celular e confirme a instalação (o Android pode pedir para permitir instalar apps do navegador/gerenciador de arquivos).
+          3. Abra o app e autorize o acesso quando o Android pedir.
+
+          Para atualizar, baixe o APK da release mais nova do Central e instale por cima.
+          EOF
+
+          if [ "$BUILD_TYPE" = "debug" ]; then
+            cat >> "$NOTAS" <<'EOF'
+
+          > **Aviso:** esta versão foi assinada com a chave de debug temporária (a chave oficial de release ainda não foi configurada). Como essa chave é gerada no servidor de build, ela pode mudar de uma versão para outra: se a atualização por cima falhar, desinstale o app e instale esta versão do zero. O mesmo vale quando a assinatura oficial entrar.
+          EOF
+          fi
+
+          # --prerelease é o que protege o Shimo Games: o "latest" do repo
+          # continua sendo a release mais nova do Games, e o link fixo
+          # releases/latest/download/shimo-games.apk não quebra.
+          # Idempotente: re-run do mesmo run_number só atualiza a release.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG já existe; atualizando asset e notas."
+            gh release edit "$TAG" --title "$TITULO" --notes-file "$NOTAS" --prerelease
+            gh release upload "$TAG" shimo-central.apk --clobber
+          else
+            gh release create "$TAG" shimo-central.apk \
+              --title "$TITULO" \
+              --notes-file "$NOTAS" \
+              --target "$GITHUB_SHA" \
+              --prerelease
+          fi
+          gh release view "$TAG"
