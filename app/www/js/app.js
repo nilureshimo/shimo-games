@@ -1,5 +1,5 @@
 // Shimo Games: inicialização, rotas e comportamento de app (não de site).
-import { estado, assinar, ao, conectar, tentarDeNovo, api, salvarSessao, fecharSala, versaoApp } from './net.js';
+import { estado, assinar, ao, conectar, tentarDeNovo, api, salvarSessao, fecharSala, versaoApp, mensagemSegura } from './net.js';
 import { I, LOGO, aviso, temFolha, fecharFolha, perguntar } from './ui.js';
 import { enviar } from './net.js';
 import './musica.js';
@@ -151,7 +151,7 @@ async function mostrarDiagnostico() {
     `Tentativas: ${estado.tentativasConexao}`,
     f ? `Último fechamento: código ${f.codigo ?? '?'}${f.motivo ? ` (${f.motivo})` : ''} às ${new Date(f.em).toLocaleTimeString('pt-BR')}` : 'Último fechamento: nenhum',
     `Endereço publicado há: ${idade}`,
-    estado.servidorVelho ? 'Servidor antigo: reinicie o servidor no lab (Shimo Games > desligar e ligar).' : null,
+    estado.servidorVelho ? 'Versão antiga detectada.' : null,
     `Versão: ${(await versaoApp()) || 'site'}`,
   ].filter(Boolean);
   diagEl.innerHTML = linhas.map((l) => `<div>${l.replace(/[<>&]/g, '')}</div>`).join('')
@@ -197,14 +197,14 @@ assinar((motivo) => {
 ao('aviso', (m) => aviso(m.texto));
 ao('erro', (m) => {
   if (m.login) return aviso('Entre na sua conta pra fazer isso.', { acao: () => ir(`/login?depois=${encodeURIComponent(lerHash().caminho)}`), rotulo: 'Entrar' });
-  aviso(m.texto, { tipo: 'erro' });
+  aviso(mensagemSegura(m.texto), { tipo: 'erro' });
 });
 ao('convite', (m) => aviso({ html: `<b>${m.de.replace(/[<>&]/g, '')}</b> te chamou<small>${m.jogo.replace(/[<>&]/g, '')}</small>` }, {
   acao: () => ir(`/sala/${m.sala}`), rotulo: 'Entrar', tempo: 12000,
 }));
 ao('expulso', (m) => {
   salvarSessao(null);
-  aviso(m.motivo || 'Você foi desconectado.', { tipo: 'erro', tempo: 6000 });
+  aviso(mensagemSegura(m.motivo, 'Você foi desconectado.'), { tipo: 'erro', tempo: 6000 });
   estado.eu = null;
   ir('/login', { trocar: true });
 });

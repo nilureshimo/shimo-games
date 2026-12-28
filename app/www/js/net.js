@@ -38,8 +38,8 @@ const ROTULO = {
   conectando: 'Conectando...',
   reconectando: 'Reconectando...',
   'sem-internet': 'Sem internet — toque pra tentar',
-  'servidor-desligado': 'Servidor desligado — toque pra tentar',
-  inacessivel: 'Sem conexão — toque pra tentar',
+  'servidor-desligado': 'Erro de conexão — toque pra tentar',
+  inacessivel: 'Erro de conexão — toque pra tentar',
   instavel: 'Conexão instável — toque pra tentar',
   conectado: '',
 };
@@ -53,13 +53,24 @@ function definirFase(fase, mensagem, detalhe = '') {
   mudou('conexao');
 }
 
+// Pro usuário, falha de conexão é só isso: genérica e curta, sem
+// citar bastidores nem explicar o óbvio.
 const MSG = {
-  semInternet: 'Sem internet. Confira a conexão do celular e tente de novo.',
-  desligado: 'Servidor desligado agora.',
-  desligadoDetalhe: 'No Shimo Lab: Shimo Games > Ligar servidor, com o acesso aberto.',
-  inacessivel: 'Servidor inacessível ou endereço desatualizado.',
-  inacessivelDetalhe: 'Confira no Shimo Lab se o servidor está ligado e o acesso aberto. O app continua tentando sozinho.',
+  semInternet: 'Sem internet',
+  desligado: 'Erro de conexão',
+  desligadoDetalhe: '',
+  inacessivel: 'Erro de conexão',
+  inacessivelDetalhe: '',
 };
+
+// Erro vindo de fora nunca mostra bastidores pro usuário: se citar
+// lab/servidor/ferramenta interna, vira o genérico curto.
+const BASTIDORES = /\blab\b|termux|servidor|desligad|desativad|túnel|tunel|gist|backend/i;
+export function mensagemSegura(msg, padrao = 'Erro de conexão') {
+  if (typeof msg !== 'string' || !msg.trim()) return padrao;
+  return BASTIDORES.test(msg) ? 'Erro de conexão' : msg.trim();
+}
+
 
 /** fetch com prazo: sem isso, um túnel morto pode deixar a tela pendurada. */
 async function fetchPrazo(url, opcoes = {}, ms = 8000) {
@@ -153,7 +164,7 @@ export async function api(caminho, corpo) {
     r = await pedir().catch(() => { throw new Error(MSG.inacessivel); });
   }
   const dados = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(dados.erro || 'Não deu certo. Tente de novo.');
+  if (!r.ok) throw new Error(r.status >= 500 ? 'Erro de conexão' : mensagemSegura(dados.erro, 'Não deu certo. Tente de novo.'));
   return dados;
 }
 
@@ -177,8 +188,7 @@ let pongRecebido = false; // servidor novo responde o ping do app com pong
 /** Problema estável pra mostrar na pílula: nunca "Reconectando..." eterno. */
 function faseProblema() {
   if (jaConectou && quedas.length >= 2) {
-    definirFase('instavel', 'A conexão com o servidor está caindo toda hora.',
-      'Confira no Shimo Lab se o servidor está ligado e o acesso aberto. O app continua tentando sozinho.');
+    definirFase('instavel', 'Conexão instável', '');
   } else definirFase('inacessivel', MSG.inacessivel, detalheEndereco());
 }
 
@@ -191,12 +201,7 @@ function agendar(ms) {
 const espera = () => Math.min(30_000, 1000 * 2 ** Math.max(0, tentativas - 1));
 
 function detalheEndereco() {
-  const em = estado.enderecoEm;
-  if (!em) return MSG.inacessivelDetalhe;
-  const min = Math.floor((Date.now() - em) / 60_000);
-  if (min < 20) return MSG.inacessivelDetalhe;
-  const idade = min < 60 ? `${min} min` : min < 60 * 24 ? `${Math.floor(min / 60)} h` : `${Math.floor(min / (60 * 24))} dia(s)`;
-  return `O endereço foi publicado há ${idade} e pode ser de um túnel que já morreu. ${MSG.inacessivelDetalhe}`;
+  return ''; // sem detalhe de bastidores pro usuário
 }
 
 export async function conectar() {
@@ -261,7 +266,7 @@ export async function conectar() {
       if (Date.now() - ultimoSinal > 50_000) {
         // Servidor velho (sem o ping novo) ignora o ping e nunca manda pong:
         // o silêncio é dele, não da conexão. Não derruba — só marca pro
-        // diagnóstico pedir pra reiniciar o servidor no lab. Só fecha por
+        // diagnóstico pedir pra reiniciar o serviço. Só fecha por
         // silêncio se o pong já funcionou nesta conexão (servidor novo mudo
         // = túnel morto de verdade).
         if (pongRecebido) { try { atual.close(); } catch { /* onclose cuida */ } return; }

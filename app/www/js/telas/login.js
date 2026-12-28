@@ -93,7 +93,7 @@ export default function login(app) {
   async function enviarForm() {
     if (!estado.conectado && ['sem-internet', 'servidor-desligado', 'inacessivel', 'instavel'].includes(estado.faseConexao)) {
       pintarConexao();
-      tela(`${estado.mensagemConexao} Ligue o servidor no Shimo Lab e tente de novo.`);
+      tela(estado.mensagemConexao);
       return;
     }
     const btn = app.querySelector('button[type=submit]');
@@ -180,7 +180,7 @@ export default function login(app) {
     if (!el) return;
     const problema = !estado.conectado && ['sem-internet', 'servidor-desligado', 'inacessivel', 'instavel'].includes(estado.faseConexao);
     el.hidden = !problema;
-    if (problema) el.innerHTML = `<b>${esc(estado.mensagemConexao)}</b> Entrar e criar conta só funciona com o servidor ligado. <button type="button" id="tentar-conexao" style="text-decoration:underline">Tentar de novo</button>`;
+    if (problema) el.innerHTML = `<b>${esc(estado.mensagemConexao)}</b> <button type="button" id="tentar-conexao" style="text-decoration:underline">Tentar de novo</button>`;
     el.querySelector('#tentar-conexao')?.addEventListener('click', () => tentarDeNovo());
   }
   const desassinar = assinar((motivo) => { if (motivo === 'conexao') pintarConexao(); });

@@ -49,13 +49,25 @@ function definirConexao(fase, mensagem, detalhe = "") {
   for (const fn of ouvintes) fn(conexao);
 }
 
+// Pro usuário, falha de conexão é só isso: genérica e curta, sem
+// citar bastidores nem explicar o óbvio. O botão de tentar de novo
+// já aparece junto do aviso.
 const MSG = {
-  semInternet: "Sem internet. Confira a conexão do celular e tente de novo.",
-  desligado: "O servidor está desligado agora.",
-  desligadoDetalhe: "Ligue o servidor no Shimo Lab, com o acesso aberto, e tente de novo.",
-  inacessivel: "Não consegui falar com o servidor.",
-  inacessivelDetalhe: "O endereço pode estar desatualizado ou o servidor caiu. Confira no Shimo Lab se está ligado e tente de novo.",
+  semInternet: "Sem internet",
+  desligado: "Erro de conexão",
+  desligadoDetalhe: "",
+  inacessivel: "Erro de conexão",
+  inacessivelDetalhe: "",
 };
+
+// Erro vindo de fora nunca mostra bastidores pro usuário: se citar
+// lab/servidor/ferramenta interna, vira o genérico curto.
+const BASTIDORES = /\blab\b|termux|servidor|desligad|desativad|túnel|tunel|gist|yt-dlp|gallery-dl|ffmpeg|backend/i;
+function mensagemSegura(msg, padrao = "Erro de conexão") {
+  if (typeof msg !== "string" || !msg.trim()) return padrao;
+  return BASTIDORES.test(msg) ? "Erro de conexão" : msg.trim();
+}
+
 
 let servidor = localStorage.getItem(CHAVE_SERVIDOR) || null;
 
@@ -174,7 +186,10 @@ export async function api(metodo, caminho, corpo, timeoutMs = 12000) {
   }
   const dados = await resposta.json().catch(() => ({}));
   if (!resposta.ok) {
-    throw new ErroApi(dados.erro || mensagemPadrao(resposta.status), resposta.status);
+    throw new ErroApi(
+      resposta.status >= 500 ? "Erro de conexão"
+        : mensagemSegura(dados.erro, mensagemPadrao(resposta.status)),
+      resposta.status);
   }
   if (conexao.fase !== "ok") definirConexao("ok", "");
   return dados;
@@ -182,16 +197,16 @@ export async function api(metodo, caminho, corpo, timeoutMs = 12000) {
 
 function mensagemPadrao(status) {
   if (status === 401) return "Sessão vencida. Entre de novo no Perfil.";
-  if (status === 404) return "Não achei isso no servidor.";
-  if (status === 429) return "Muita coisa ao mesmo tempo. Espere um pouco e tente de novo.";
-  if (status >= 500) return "O servidor tropeçou. Tente de novo daqui a pouco.";
+  if (status === 404) return "Não encontrado.";
+  if (status === 429) return "Espere um pouco e tente de novo.";
+  if (status >= 500) return "Erro de conexão";
   return "Não deu certo. Tente de novo.";
 }
 
 /** Entrar com a mesma conta do Shimo Games. */
 export async function entrar(usuario, senha) {
   const r = await api("POST", "/api/entrar", { usuario, senha });
-  if (!r?.sessao) throw new ErroApi("O servidor não devolveu a sessão. Tente de novo.", 0);
+  if (!r?.sessao) throw new ErroApi("Erro de conexão", 0);
   guardarSessao(r.sessao, usuario);
   return r;
 }
@@ -216,7 +231,9 @@ export const criarJob = (url, escolha) =>
 export async function listarJobs() {
   const r = await api("GET", "/flux/jobs");
   const lista = Array.isArray(r) ? r : r?.jobs;
-  return Array.isArray(lista) ? lista : [];
+  if (!Array.isArray(lista)) return [];
+  // erro do job também passa pelo filtro de bastidores
+  return lista.map((j) => (j?.erro ? { ...j, erro: mensagemSegura(j.erro) } : j));
 }
 
 export const cancelarJob = (id) => api("DELETE", `/flux/jobs/${encodeURIComponent(id)}`);
@@ -241,7 +258,10 @@ export async function baixarArquivo(id, aoProgresso) {
   }
   if (!resposta.ok) {
     const dados = await resposta.json().catch(() => ({}));
-    throw new ErroApi(dados.erro || mensagemPadrao(resposta.status), resposta.status);
+    throw new ErroApi(
+      resposta.status >= 500 ? "Erro de conexão"
+        : mensagemSegura(dados.erro, mensagemPadrao(resposta.status)),
+      resposta.status);
   }
   const total = Number(resposta.headers.get("content-length")) || 0;
   if (!resposta.body?.getReader) return resposta.blob();
