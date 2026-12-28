@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <mask id="corte">
+      <rect width="512" height="512" fill="#fff"/>
+      <polygon points="40,368 472,176 472,214 40,406" fill="#000"/>
+    </mask>
+  </defs>
+  <polygon points="256,106 386,181 386,331 256,406 126,331 126,181" fill="#fff" mask="url(#corte)"/>
+</svg>

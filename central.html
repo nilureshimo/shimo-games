@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://api.github.com; object-src 'none'; base-uri 'self'">
+  <title>Shimo Central — Shimo</title>
+  <meta name="description" content="Shimo Central: tudo num lugar só. Serviços, monitoramento e sistema num painel visual.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Shimo">
+  <meta property="og:title" content="Shimo Central — Shimo">
+  <meta property="og:description" content="Shimo Central: tudo num lugar só. Serviços, monitoramento e sistema num painel visual.">
+  <meta property="og:url" content="https://nilureshimo.github.io/shimo-hub/central.html">
+  <meta property="og:image" content="https://nilureshimo.github.io/shimo-hub/assets/central.svg?v=20261228a">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Shimo Central — Shimo">
+  <meta name="twitter:description" content="Shimo Central: tudo num lugar só. Serviços, monitoramento e sistema num painel visual.">
+  <meta name="twitter:image" content="https://nilureshimo.github.io/shimo-hub/assets/central.svg?v=20261228a">
+  <link rel="icon" href="assets/central.svg?v=20261228a" type="image/svg+xml">
+  <style>a{color:inherit;text-decoration:none}.barra{display:flex;justify-content:space-between;align-items:center;gap:16px}.barra-nav{display:flex;gap:18px}</style>
+  <link rel="stylesheet" href="assets/hub.css?v=20261228a">
+  <script src="assets/hub.js?v=20261228a" defer></script>
+  <script src="assets/central.js?v=20261228a" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <div class="fundo" aria-hidden="true">
+    <div class="fundo-grade"></div>
+    <div class="fundo-brilho"></div>
+    <canvas id="particulas"></canvas>
+  </div>
+  <header class="barra">
+    <a class="barra-marca" href="index.html">Shimo</a>
+    <nav class="barra-nav" aria-label="Produtos"><a href="index.html">Início</a><a href="games.html">Games</a><a href="flux.html">Flux</a><a href="central.html" class="atual" aria-current="page">Central</a></nav>
+  </header>
+  <main id="conteudo" class="pagina">
+    <section class="produto-hero">
+      <img class="simbolo simbolo-grande" src="assets/central.svg?v=20261228a" alt="" width="512" height="512">
+      <h1>Shimo Central</h1>
+      <p class="frase">Tudo num lugar só: ligar, desligar, reiniciar e acompanhar cada serviço, sem terminal.</p>
+      <p class="breve" id="estado-central">Quase lá</p>
+      <a class="botao" id="baixar-central" href="https://github.com/nilureshimo/shimo-hub/releases" aria-label="Baixar o Shimo Central para Android (arquivo APK)" hidden>Baixar para Android</a>
+      <p class="meta" id="versao-central" hidden></p>
+      <p class="meta" id="nota-central">O app já está pronto; falta só ligar a compilação do APK. Assim que a primeira versão sair, o botão de baixar aparece aqui.</p>
+    </section>
+    <section class="secao" aria-labelledby="central-oque">
+      <h2 id="central-oque">O que ele faz</h2>
+      <div class="grade-itens">
+        <article class="item"><h3>Serviços juntos</h3><p>Shimo Games, Shimo Bot e Shimo Flux num cartão cada, com interruptor e configuração.</p></article>
+        <article class="item"><h3>Monitoramento</h3><p>Quem tá online, salas abertas, fila de downloads e o que aconteceu agora.</p></article>
+        <article class="item"><h3>Logs ao vivo</h3><p>O que cada serviço tá fazendo, direto na tela dele.</p></article>
+        <article class="item"><h3>Sistema</h3><p>Memória, armazenamento, backup, ferramentas e atualizar tudo.</p></article>
+        <article class="item"><h3>Serviço novo fácil</h3><p>Adicionar e configurar serviço novo sem mexer em código.</p></article>
+        <article class="item"><h3>Mesma cara</h3><p>A mesma linguagem visual dos outros apps da Shimo.</p></article>
+      </div>
+    </section>
+  </main>
+  <footer class="rodape"><p>Shimo</p></footer>
+</body>
+</html>
