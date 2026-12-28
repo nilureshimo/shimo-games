@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Só Android 9 pra baixo: do 10 em diante a pasta Download pública
+         é escrita pelo MediaStore, sem permissão nenhuma. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+</manifest>

@@ -47,6 +47,7 @@ const ROTAS = [
 ];
 
 let atual = null; // { rota, caminho, instancia }
+let assentarTimer = null;
 const pilha = []; // caminhos visitados (pra saber se dá pra voltar)
 
 function lerHash() {
@@ -99,30 +100,42 @@ function rotear() {
   const params = {};
   const m = caminho.match(rota.padrao);
   (rota.chaves || []).forEach((k, i) => { params[k] = rota.maiusculo ? m[i + 1].toUpperCase() : m[i + 1]; });
+  app.classList.remove('assentou');
   const instancia = rota.tela(app, params, query);
   atual = { rota, caminho, instancia };
+  // A animação de entrada roda uma vez; depois disso, qualquer atualização
+  // na mesma tela (lobby, ação, placar) não reanima — era a piscada.
+  clearTimeout(assentarTimer);
+  assentarTimer = setTimeout(() => app.classList.add('assentou'), 750);
   if (rota.abas) desenharAbas(rota.abas);
   app.classList.toggle('com-abas', Boolean(rota.abas));
 }
 
+let carregandoHtml = '';
 function carregando() {
   // sem resposta do servidor: mostra o motivo e um botão, em vez de girar pra sempre
   const problema = ['sem-internet', 'servidor-desligado', 'inacessivel', 'instavel'].includes(estado.faseConexao);
-  if (!problema) {
-    app.innerHTML = '<div class="carregando"><div class="giro"></div></div>';
-    return;
-  }
-  app.innerHTML = `<div class="carregando"><div class="sem-conexao">
+  const html = !problema
+    ? '<div class="carregando"><div class="giro"></div></div>'
+    : `<div class="carregando"><div class="sem-conexao">
     <h1>Sem conexão</h1>
     <p>${estado.mensagemConexao}</p>
     ${estado.detalheConexao ? `<p class="detalhe">${estado.detalheConexao}</p>` : ''}
     <button class="btn solido" id="tentar-de-novo" type="button">Tentar de novo</button>
   </div></div>`;
-  app.querySelector('#tentar-de-novo').onclick = () => { tentarDeNovo(); carregando(); };
+  if (html === carregandoHtml && app.querySelector('.carregando')) return;
+  carregandoHtml = html;
+  app.innerHTML = html;
+  const btn = app.querySelector('#tentar-de-novo');
+  if (btn) btn.onclick = () => { tentarDeNovo(); carregando(); };
 }
 
+let abasChave = '';
 function desenharAbas(ativa) {
   const pedidos = estado.lobby.pedidos.length;
+  const chave = `${ativa}|${pedidos}`;
+  if (chave === abasChave && app.querySelector('nav.abas')) return;
+  abasChave = chave;
   const nav = document.createElement('nav');
   nav.className = 'abas';
   nav.innerHTML = `<div class="marca-lateral">${LOGO}<span>Shimo Games</span></div>` + [

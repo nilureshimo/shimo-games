@@ -143,3 +143,5 @@ button:focus:not(:focus-visible){outline:none}
 @media (prefers-reduced-motion:reduce){
   .entrar>*,.barra-progresso.indeterminada>div{animation:none}
 }
+.surge{animation:subir 460ms var(--suave) both;animation-delay:calc(var(--i,0)*45ms)}
+.salvo-em{flex:1;display:inline-flex;align-items:center;font-size:13px;font-weight:600;color:var(--apagado);padding:0 4px}

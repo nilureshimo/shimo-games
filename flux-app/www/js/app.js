@@ -106,6 +106,7 @@ function trocarLink(novo) {
   linkDigitado = novo;
 }
 let timerPoll = null;
+let ultimoAviso = "";
 let buscando = false;
 let atualizacao = null;
 let erroPerfil = "";
@@ -138,8 +139,10 @@ function jobHtml(job) {
     acoes = `<div class="job-acoes"><button type="button" class="btn pequeno" data-acao="cancelar" data-id="${esc(job.id)}">Cancelar</button></div>`;
   } else if (estado === "pronto") {
     const ocupado = salvando.get(job.id);
+    const jaSalvo = salvos()[job.id];
     acoes = `<div class="job-acoes">
-      <button type="button" class="btn solido pequeno" data-acao="salvar" data-id="${esc(job.id)}" ${ocupado ? "disabled" : ""}>${esc(ocupado || "Salvar")}</button>
+      ${jaSalvo ? `<span class="salvo-em">Salvo em ${esc(jaSalvo.onde || "Download")}</span>`
+        : `<button type="button" class="btn solido pequeno" data-acao="salvar" data-id="${esc(job.id)}" ${ocupado ? "disabled" : ""}>${esc(ocupado || "Salvar")}</button>`}
       <button type="button" class="btn pequeno" data-acao="compartilhar" data-id="${esc(job.id)}" ${ocupado ? "disabled" : ""}>Compartilhar</button>
     </div>`;
   } else {
@@ -163,11 +166,13 @@ function listaJobsHtml(lista) {
 
 function opcoesHtml() {
   if (!analise) return "";
+  const nova = !analise.animou;
+  analise.animou = true;
   const travado = analisando || enviando !== null;
   return `
-    ${analise.titulo ? `<p class="titulo-analise" style="--i:1">${esc(analise.titulo)}</p>` : ""}
+    ${analise.titulo ? `<p class="titulo-analise${nova ? " surge" : ""}" style="--i:1">${esc(analise.titulo)}</p>` : ""}
     ${analise.categorias.map((categoria, i) => `
-    <section class="secao opcoes" style="--i:${i + 2}">
+    <section class="secao opcoes${nova ? " surge" : ""}" style="--i:${i + 2}">
       <div class="secao-topo"><h2>${esc(categoria.nome)}</h2></div>
       <div class="grade-opcoes">
         ${categoria.opcoes.map((opcao, j) => `
@@ -238,10 +243,13 @@ function telaPerfil() {
   </section>`;
 }
 
-function desenhar() {
-  // Redesenho (polling, conexão) não rouba o foco nem o cursor do campo.
+function desenhar(animar = false) {
+  // Redesenho (polling, conexão, ação) NÃO anima: a animação de entrada
+  // (opacity 0 -> 1 em tudo) rodando a cada redesenho era a piscada.
+  // Só troca de aba / primeira abertura anima.
   const focado = document.activeElement?.id === "link" ? document.activeElement : null;
   const cursor = focado ? [focado.selectionStart, focado.selectionEnd] : null;
+  const rolagem = raiz.querySelector(".tela")?.scrollTop || 0;
   const quem = sessao() ? usuarioSalvo() : "";
   const telas = { inicio: telaInicio, downloads: telaDownloads, perfil: telaPerfil };
   raiz.innerHTML = `
@@ -249,12 +257,14 @@ function desenhar() {
       <div class="simbolo">${SETA}</div><b>Shimo Flux</b>
       <button type="button" class="avatar" data-aba="perfil" aria-label="Perfil">${quem ? esc(quem[0].toUpperCase()) : ICO.perfil}</button>
     </header>
-    <div class="tela"><main class="conteudo entrar">${telas[aba]()}</main></div>
+    <div class="tela"><main class="conteudo${animar ? " entrar" : ""}">${telas[aba]()}</main></div>
     <nav class="abas">
       ${[["inicio", "Início", ICO.inicio], ["downloads", "Downloads", ICO.downloads], ["perfil", "Perfil", ICO.perfil]]
         .map(([valor, nome, icone]) => `<button type="button" class="${aba === valor ? "ativa" : ""}" data-aba="${valor}">${icone}${nome}</button>`).join("")}
     </nav>`;
   ligar();
+  const tela = raiz.querySelector(".tela");
+  if (tela && rolagem) tela.scrollTop = rolagem;
   if (cursor) {
     const campo = raiz.querySelector("#link");
     if (campo) {
@@ -266,8 +276,9 @@ function desenhar() {
 
 function ligar() {
   raiz.querySelectorAll("[data-aba]").forEach((b) => b.addEventListener("click", () => {
+    if (aba === b.dataset.aba) return;
     aba = b.dataset.aba;
-    desenhar();
+    desenhar(true);
     if (aba === "inicio") colarAutomatico();
   }));
   raiz.querySelector('[data-acao="tentar-conexao"]')?.addEventListener("click", async () => {
@@ -300,7 +311,11 @@ function ligar() {
   raiz.querySelectorAll('[data-acao="cancelar"]').forEach((b) =>
     b.addEventListener("click", () => cancelar(b.dataset.id, b)));
   raiz.querySelectorAll('[data-acao="salvar"]').forEach((b) =>
-    b.addEventListener("click", () => salvarNoCelular(b.dataset.id, false)));
+    b.addEventListener("click", () => {
+      tentadosSalvar.delete(String(b.dataset.id));
+      const job = jobs.find((j) => String(j.id) === String(b.dataset.id));
+      if (job) agendarSalvar(job);
+    }));
   raiz.querySelectorAll('[data-acao="compartilhar"]').forEach((b) =>
     b.addEventListener("click", () => salvarNoCelular(b.dataset.id, true)));
   raiz.querySelectorAll('[data-acao="tentar-link"]').forEach((b) =>
@@ -442,7 +457,7 @@ async function baixarOpcao(i, j) {
     }
     enviando = null;
     aba = "downloads";
-    desenhar();
+    desenhar(true);
     await atualizarJobs(true);
   } catch (err) {
     enviando = null;
@@ -471,6 +486,11 @@ function lembrarSalvo(id, info) {
   todos[id] = info;
   try { localStorage.setItem(CHAVE_SALVOS, JSON.stringify(todos)); } catch { /* ok */ }
 }
+function mostrarProgressoSalvar(id, texto) {
+  salvando.set(id, texto);
+  const btn = raiz.querySelector(`[data-acao="salvar"][data-id="${CSS.escape(String(id))}"]`);
+  if (btn) { btn.disabled = true; btn.textContent = texto; }
+}
 function nomeSeguro(nome, job) {
   const limpo = String(nome || "").replace(/[\\/:*?"<>|]/g, "_").trim();
   return limpo || `shimo-flux-${job.id}`;
@@ -488,16 +508,25 @@ async function blobParaBase64(blob) {
 async function salvarNoCelular(id, compartilhar) {
   const job = jobs.find((j) => String(j.id) === String(id));
   if (!job || salvando.has(id)) return;
+  const jaSalvo = salvos()[id];
+  if (compartilhar && jaSalvo?.uri && window.Capacitor?.Plugins?.Share) {
+    try {
+      await window.Capacitor.Plugins.Share.share({
+        title: job.titulo || nomeSeguro(job.arquivo?.nome, job),
+        files: [jaSalvo.uri],
+        dialogTitle: "Compartilhar",
+      });
+    } catch { /* cancelou a folha */ }
+    return;
+  }
   const nome = nomeSeguro(job.arquivo?.nome, job);
   const plugins = window.Capacitor?.Plugins || {};
   if (!noApp || !plugins.Filesystem) {
     salvando.set(id, "Baixando...");
     desenhar();
     try {
-      const blob = await baixarArquivo(id, (p) => {
-        salvando.set(id, `${Math.round(p * 100)}%`);
-        desenhar();
-      });
+      const blob = await baixarArquivo(id, (p) =>
+        mostrarProgressoSalvar(id, `${Math.round(p * 100)}%`));
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = nome;
@@ -517,10 +546,8 @@ async function salvarNoCelular(id, compartilhar) {
     if (!info) {
       salvando.set(id, "Baixando...");
       desenhar();
-      const blob = await baixarArquivo(id, (p) => {
-        salvando.set(id, `${Math.round(p * 100)}%`);
-        desenhar();
-      });
+      const blob = await baixarArquivo(id, (p) =>
+        mostrarProgressoSalvar(id, `${Math.round(p * 100)}%`));
       const dados = await blobParaBase64(blob);
       const caminho = `Shimo Flux/${nome}`;
       let gravado = null;
@@ -556,6 +583,55 @@ async function salvarNoCelular(id, compartilhar) {
   }
 }
 
+// Terminou de baixar, já cai na pasta Download do celular, sem apertar nada.
+const tentadosSalvar = new Set();
+const filaSalvar = [];
+let salvandoAutomatico = false;
+function agendarSalvar(job) {
+  const id = String(job.id);
+  if (salvos()[id] || tentadosSalvar.has(id) || salvando.has(id)) return;
+  if (filaSalvar.some((j) => String(j.id) === id)) return;
+  filaSalvar.push(job);
+  processarFilaSalvar();
+}
+async function processarFilaSalvar() {
+  if (salvandoAutomatico) return;
+  const job = filaSalvar.shift();
+  if (!job) return;
+  salvandoAutomatico = true;
+  tentadosSalvar.add(String(job.id));
+  try { await salvarNaPastaDownload(job); }
+  finally {
+    salvandoAutomatico = false;
+    processarFilaSalvar();
+  }
+}
+async function salvarNaPastaDownload(job) {
+  const id = job.id;
+  const nome = nomeSeguro(job.arquivo?.nome, job);
+  const plugin = window.Capacitor?.Plugins?.ShimoDownloads;
+  if (!noApp || !plugin?.salvar) return salvarNoCelular(id, false);
+  salvando.set(id, "Salvando...");
+  desenhar();
+  try {
+    const blob = await baixarArquivo(id, (p) =>
+      mostrarProgressoSalvar(id, `${Math.round(p * 100)}%`));
+    const dados = await blobParaBase64(blob);
+    const r = await plugin.salvar({
+      nome,
+      tipo: job.arquivo?.tipo || blob.type || "application/octet-stream",
+      base64: dados,
+    });
+    lembrarSalvo(id, { uri: r?.uri || "", onde: "Download" });
+    recado("Salvo em Download.");
+  } catch (err) {
+    recado(err.message || "Não deu pra salvar.");
+  } finally {
+    salvando.delete(id);
+    desenhar();
+  }
+}
+
 async function abrirAtualizacao() {
   if (!atualizacao) return;
   try {
@@ -576,8 +652,12 @@ async function atualizarJobs(forcar = false) {
     const mudou = JSON.stringify(lista) !== JSON.stringify(jobs);
     jobs = lista;
     if (mudou || forcar) desenhar(); // opções e foco sobrevivem (estado fora do DOM)
+    for (const job of jobs) {
+      if (job.estado === "pronto") agendarSalvar(job);
+    }
   } catch {
-    desenhar(); // aviso de conexão
+    const aviso = `${conexao.fase}|${conexao.mensagem}`;
+    if (aviso !== ultimoAviso) { ultimoAviso = aviso; desenhar(); }
   } finally {
     buscando = false;
     agendarPoll();
@@ -631,13 +711,18 @@ function ligarCompartilhamento() {
   });
 }
 
-aoMudarConexao(() => desenhar());
+aoMudarConexao(() => {
+  const aviso = `${conexao.fase}|${conexao.mensagem}`;
+  if (aviso === ultimoAviso) return; // mesmo estado: nada de redesenhar/piscar
+  ultimoAviso = aviso;
+  desenhar();
+});
 
 async function comecar() {
   ligarCompartilhamento();
   raiz.innerHTML = `<div class="carregando"><div class="giro" aria-label="Carregando"></div></div>`;
   await descobrirServidor();
-  desenhar();
+  desenhar(true);
   colarAutomatico();
   await atualizarJobs(true);
   procurarAtualizacao().then((nova) => {

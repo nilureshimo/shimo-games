@@ -757,3 +757,6 @@ button.linha:active, a.linha:active { background: rgba(255, 255, 255, .06); }
   .mares .menor { grid-template-columns: 1fr; }
   .solo { max-width: 640px; }
 }
+
+/* tela assentada: atualização na mesma tela não reanima a entrada (piscada) */
+#app.assentou .entrar, #app.assentou .entrar > *, #app.assentou .cascata > * { animation: none; }
