@@ -1,9 +1,7 @@
 "use strict";
 // Ícone do Shimo Games desenhado em código, sem fonte e sem binário no repo.
-// Fundo da marca FIEL ao planejado/aprovado: preto com brilho branco forte
-// subindo de baixo, grade fina visível esmaecendo pra cima e partículas
-// quase invisíveis; símbolo branco grande com corte diagonal completo.
-// (A versão anterior tinha o fundo fraco demais e não parecia o planejado.)
+// Só o símbolo branco com corte diagonal, menor, fundo preto sólido:
+// sem brilho, sem grade, sem partículas (decisão do Nilure, 2026-12-27).
 // Roda no postinstall e gera www/img/icone-{512,192}.png + icone-mask-512.png.
 const fs=require("node:fs"),path=require("node:path"),zlib=require("node:zlib");
 const CORPO=[[96,176],[178,124],[232,162],[280,162],[334,124],[416,176],[448,356],[392,414],[306,308],[206,308],[120,414],[64,356]];
@@ -13,15 +11,7 @@ const CORTE=[[40,342],[472,170],[472,200],[40,372]];
 const CENTRO=[256,269];
 const ampliar=(pts,s)=>pts.map(([x,y])=>[CENTRO[0]+(x-CENTRO[0])*s,CENTRO[1]+(y-CENTRO[1])*s]);
 function contem(p,x,y){let d=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!==(yj>y)&&x<((xj-xi)*(y-yi))/(yj-yi)+xi)d=!d;}return d;}
-const PARTICULAS=(()=>{let s=20261227;const r=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648;};
- return Array.from({length:80},()=>({x:r()*512,y:512-r()*420,r:0.9+r()*1.7,a:0.07+r()*0.12}));})();
-function fundo(x,y){let v=0;
- for(const[rx,ry,a]of[[560,300,0.92],[340,190,0.6]]){const d=Math.hypot((x-256)/rx,(y-565)/ry);
-  if(d<0.78)v+=a*Math.pow(1-d/0.78,1.35);}
- const fade=Math.max(0,Math.min(1,(y/512-0.05)/0.6));
- if(Math.floor(x)%28===0||Math.floor(y)%28===0)v+=0.11*fade;
- for(const p of PARTICULAS)if((x-p.x)**2+(y-p.y)**2<p.r*p.r)v+=p.a;
- return Math.min(1,v);}
+function fundo(){return 0;}
 function desenhar(tamanho,escala){
  const corpo=ampliar(CORPO,escala),cruz=ampliar(CRUZ,escala),corte=ampliar(CORTE,escala);
  const botoes=ampliar(BOTOES,escala),raio=RAIO*escala;
@@ -47,7 +37,7 @@ function png(tamanho,linhas){const ihdr=Buffer.alloc(13);
   bloco("IEND",Buffer.alloc(0))]);}
 const destino=path.join(__dirname,"www","img");
 fs.mkdirSync(destino,{recursive:true});
-for(const[nome,tamanho,escala]of[["icone-512.png",512,1.18],["icone-192.png",192,1.18],["icone-mask-512.png",512,0.82]]){
+for(const[nome,tamanho,escala]of[["icone-512.png",512,0.92],["icone-192.png",192,0.92],["icone-mask-512.png",512,0.72]]){
  const dados=png(tamanho,desenhar(tamanho,escala));
  fs.writeFileSync(path.join(destino,nome),dados);
  console.log("Ícone gerado:",nome,`(${dados.length} bytes)`);}

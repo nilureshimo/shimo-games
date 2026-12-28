@@ -14,6 +14,17 @@ const GIST = "635e19c738c7db167a175d980ec910e5";
 const CHAVE_SESSAO = "sf.sessao";
 const CHAVE_SERVIDOR = "sf.servidor";
 const CHAVE_USUARIO = "sf.usuario";
+const CHAVE_APARELHO = "sf.aparelho";
+
+// Sem conta, o servidor separa os downloads por aparelho.
+function aparelho() {
+  let id = localStorage.getItem(CHAVE_APARELHO);
+  if (!id) {
+    id = (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36));
+    localStorage.setItem(CHAVE_APARELHO, id);
+  }
+  return id;
+}
 
 export const noApp = Boolean(window.Capacitor?.isNativePlatform?.());
 
@@ -110,6 +121,7 @@ export async function descobrirServidor() {
 function cabecalhos(comCorpo) {
   const h = {};
   if (comCorpo) h["content-type"] = "application/json";
+  h["x-aparelho"] = aparelho();
   const token = sessao();
   if (token) {
     h.authorization = `Bearer ${token}`;
@@ -166,7 +178,7 @@ export async function api(metodo, caminho, corpo) {
 }
 
 function mensagemPadrao(status) {
-  if (status === 401) return "Sua sessão venceu. Entre de novo.";
+  if (status === 401) return "Sessão vencida. Entre de novo no Perfil.";
   if (status === 404) return "Não achei isso no servidor.";
   if (status === 429) return "Muita coisa ao mesmo tempo. Espere um pouco e tente de novo.";
   if (status >= 500) return "O servidor tropeçou. Tente de novo daqui a pouco.";
