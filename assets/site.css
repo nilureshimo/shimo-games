@@ -1,4 +1,4 @@
-/* Shimo: estilo comum do site. As abas das ferramentas usam este mesmo arquivo. */
+/* Shimo Hub: estilo comum do site. As abas das ferramentas usam este mesmo arquivo. */
 @font-face {
   font-family: Onest;
   src: url(fontes/onest.woff2) format("woff2");
@@ -20,7 +20,7 @@
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  background: #fff;
+  background: var(--claro);
   color: var(--tinta);
   font: 17px/1.55 Onest, system-ui, Roboto, sans-serif;
   overflow-x: clip;
@@ -31,7 +31,6 @@ h1, h2, h3 { line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
 h2 { font-size: clamp(28px, 4vw, 40px); font-weight: 750; }
 h3 { font-size: 20px; font-weight: 700; }
 a { color: inherit; }
-code { font: inherit; font-weight: 700; white-space: nowrap; }
 :focus-visible { outline: 3px solid var(--amarelo); outline-offset: 3px; border-radius: 6px; }
 
 .faixa {
@@ -45,12 +44,12 @@ code { font: inherit; font-weight: 700; white-space: nowrap; }
 .pular:focus { left: 12px; top: 12px; z-index: 2; padding: 12px 16px; background: #fff; color: var(--tinta); }
 
 /* Abertura */
-/* Fundo azul de destaque: a foto de nilure, em pé no celular e deitada no resto. */
+/* Fundo azul de destaque: foto em pé no celular e deitada no resto. */
 .capa { background: var(--azul) url(fundo-celular.webp) center / cover; color: #fff; }
 @media (min-width: 800px) { .capa { background-image: url(fundo.webp); } }
 .topo { display: flex; align-items: center; justify-content: space-between; padding-block: 12px; }
 .topo a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 600; }
-.logo svg { height: 22px; width: auto; }
+.topo .logo { font-size: 20px; font-weight: 800; }
 .topo nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
 .abertura { display: grid; gap: 36px; padding-block: 24px 44px; }
 h1 { font-size: clamp(35px, 5vw, 58px); line-height: 1.04; font-weight: 780; letter-spacing: -.03em; }
@@ -62,54 +61,30 @@ h1 { font-size: clamp(35px, 5vw, 58px); line-height: 1.04; font-weight: 780; let
 .botao:hover { background: var(--claro); }
 .botao:active { transform: translateY(1px); }
 .cena { display: block; width: 100%; height: auto; }
-.cena text { font-family: inherit; }
 
 /* Como funciona */
-.como, .hoje { padding-block: clamp(52px, 8vw, 96px); }
-.como ol { display: grid; gap: 34px; margin-top: 32px; }
-.como li { display: grid; gap: 14px; justify-items: start; align-content: start; }
-.como li div p { margin-top: 6px; color: var(--suave); }
-.balao { padding: 12px 18px; border-radius: 18px; font-weight: 700; }
-.balao span { font-weight: 500; opacity: .85; }
-.meu { background: var(--azul); color: #fff; border-bottom-right-radius: 4px; }
-.bot { background: var(--claro); color: var(--azul-escuro); border-bottom-left-radius: 4px; text-decoration: underline; text-underline-offset: 4px; }
-.fim { background: var(--amarelo); border-bottom-left-radius: 4px; }
+.icone { width: 52px; padding: 13px; border-radius: 14px; background: var(--azul); color: #fff; }
+.como { background: #fff; padding-block: clamp(52px, 8vw, 96px); }
+.como ol { display: grid; gap: 28px; margin-top: 32px; }
+.como li { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: start; }
+.como li p { margin-top: 6px; color: var(--suave); }
 
 /* Ferramentas */
-.ferramentas { background: var(--claro); padding-block: clamp(52px, 8vw, 88px); }
+.ferramentas { padding-block: clamp(52px, 8vw, 88px); }
 .intro { margin-top: 12px; max-width: 36em; color: var(--suave); }
 .ferramentas ul { display: grid; gap: 16px; margin-top: 28px; }
 .ferramenta {
   display: grid; gap: 18px; padding: 24px; border-radius: 20px;
   background: #fff; color: inherit; text-decoration: none;
 }
-.ferramenta > svg { width: 52px; padding: 11px; border-radius: 14px; background: var(--azul); color: #fff; }
 .ferramenta h3 { font-size: 23px; }
 .ferramenta div p { margin-top: 6px; color: var(--suave); }
-.dados { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-.dados code { padding: 6px 12px; border-radius: 9px; background: var(--claro); color: var(--azul-escuro); }
-.dados span { font-size: 15px; font-weight: 600; color: var(--suave); }
-
-/* Comandos de hoje */
-.hoje dl { margin-top: 20px; }
-.hoje dl div { display: grid; grid-template-columns: 64px 1fr; align-items: baseline; padding-block: 16px; border-bottom: 1px solid #d9def5; }
-.hoje dl div:last-child { border-bottom: 0; }
-.hoje dt { font-size: 22px; color: var(--azul); }
-.hoje dd { color: var(--suave); }
-.hoje strong { color: var(--tinta); }
-
-footer { background: var(--tinta); color: #fff; padding-block: 32px; }
-footer .faixa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
-footer svg { height: 18px; width: auto; }
-footer p { font-size: 15px; color: #c3c9ee; }
+.dados { justify-self: start; padding: 6px 12px; border-radius: 9px; background: var(--claro); color: var(--azul-escuro); font-size: 15px; font-weight: 600; }
 
 @media (min-width: 800px) {
   .abertura { grid-template-columns: 1fr 1.05fr; align-items: center; gap: 56px; padding-block: 48px 84px; }
   .como ol { grid-template-columns: repeat(3, 1fr); margin-top: 44px; }
   .ferramenta { grid-template-columns: auto 1fr auto; align-items: center; gap: 24px; padding: 30px; }
-  .ferramenta > svg { width: 64px; padding: 14px; }
-  .hoje { display: grid; grid-template-columns: 1fr 1.3fr; gap: 56px; }
-  .hoje dl { margin-top: -10px; }
 }
 
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
