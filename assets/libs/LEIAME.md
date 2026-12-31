@@ -15,3 +15,9 @@ Pra PDF:
   https://github.com/mozilla/pdf.js. Mostra as páginas de um PDF aberto e só é
   baixada nessa hora. `wasm/` lê imagens de PDFs escaneados e `fontes/` cobre os
   PDFs que não trazem a própria fonte.
+
+Pra rodar os modelos de `../modelos/`:
+
+- `ort/`: onnxruntime-web 1.31.1 (MIT), https://github.com/microsoft/onnxruntime.
+  `ort.wasm` usa o processador; `ort.jspi` usa a placa de vídeo (WebGPU), quando o
+  navegador tem. Só é baixado ao apertar Melhorar.

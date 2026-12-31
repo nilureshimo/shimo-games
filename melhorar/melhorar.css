@@ -1,0 +1,32 @@
+.palco { overflow: hidden; touch-action: none; margin: 4px 0; cursor: grab; }
+.quadro { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.quadro canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* fundo quadriculado só aparece em foto com transparência */
+#antes { background: repeating-conic-gradient(#2b3270 0 25%, #232a63 0 50%) 0 0 / 24px 24px; }
+.divisor { position: absolute; top: 0; bottom: 0; width: 48px; margin-left: -24px; cursor: ew-resize; touch-action: none; }
+.divisor::before { content: ""; position: absolute; inset: 0 auto 0 50%; width: 3px; margin-left: -1.5px; background: #fff; }
+.divisor span { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; margin: -23px; padding: 11px; border-radius: 50%; background: #fff; color: var(--azul); }
+.divisor svg { display: block; width: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.etiqueta { position: absolute; top: 10px; padding: 4px 12px; border-radius: 9px; background: rgb(16 20 58 / .82); font-size: 14px; font-weight: 700; pointer-events: none; }
+.esq { left: 12px; } .dir { right: 12px; }
+
+.painel { display: grid; gap: 12px; }
+.niveis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.niveis label { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 12px; border: 2px solid #2b3270; border-radius: 14px; background: #181e50; cursor: pointer; }
+.niveis label:has(:checked) { border-color: #fff; background: #232a63; }
+.niveis label:has(:focus-visible) { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+.niveis input { position: absolute; opacity: 0; pointer-events: none; }
+.niveis b { font-size: 17px; line-height: 1.2; }
+.niveis span { color: #c3c9ee; font-size: 14px; line-height: 1.3; }
+.niveis small { white-space: nowrap; margin-top: auto; color: #c3c9ee; font-size: 13px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.andamento { display: grid; gap: 10px; }
+.andamento progress { margin: 0; background: #232a63; }
+.andamento progress::-webkit-progress-bar { background: #232a63; }
+.andamento progress::-webkit-progress-value { background: #fff; }
+.andamento progress::-moz-progress-bar { background: #fff; }
+.painel .botao-azul { width: 100%; }
+@media (min-width: 800px) {
+  .mesa { grid-template: "palco painel" 1fr / 1fr 360px; }
+  .painel { align-content: start; }
+  .niveis { grid-template-columns: 1fr; }
+}
