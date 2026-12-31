@@ -1,5 +1,5 @@
-import { girado, tamanhoSaida, pintar, pintarQuadro, medir } from './desenho.js?v=2';
-import { salvarFoto, salvarVideo, miniaturas, temSom, Quadros, Aviso, Cancelado } from './salvar.js?v=2';
+import { girado, tamanhoSaida, pintar, pintarQuadro, medir } from './desenho.js?v=3';
+import { salvarFoto, salvarVideo, miniaturas, temSom, duracaoDoArquivo, Aviso, Cancelado } from './salvar.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -12,8 +12,8 @@ const tela = $('tela'), ctx = tela.getContext('2d');
 let e = null;          // tudo que foi editado
 let img = null;        // <video> ou foto
 let arquivo = null, url = null, video = null, som = null;
-let quadros = null;     // lê a imagem parada direto do arquivo
-let parado = null, rodando = false; // quadro parado; o <video> já está mostrando imagem?
+let remoto = null;      // { base, som }: vídeo que veio por link e fica lá; a montagem também é feita lá
+let destino = null;     // tempo pedido enquanto o vídeo ainda procurava outro
 let aba = 'cortar', tocando = false, mexeu = false, vez = 0, pedido = 0;
 
 /* ---------- Abrir ---------- */
@@ -28,57 +28,50 @@ function esperar(alvo, bom, prazo = 15000) {
   });
 }
 
+function novoVideo(src) {
+  const v = document.createElement('video');
+  v.playsInline = true; v.muted = true; v.preload = 'auto'; v.src = src;
+  $('moldura').append(v);
+  return v;
+}
+
+/** Duração de verdade: gravações do navegador não dizem. */
+async function duracaoDe(v, f) {
+  if (Number.isFinite(v.duration)) return v.duration;
+  const d = f && await duracaoDoArquivo(f).catch(() => 0);
+  if (d) return d;
+  v.currentTime = 1e7;
+  await esperar(v, 'seeked');
+  const fim = Number.isFinite(v.duration) ? v.duration : v.currentTime;
+  v.currentTime = 0;
+  return fim;
+}
+
 async function abrir(f) {
   if (!f) return;
   const minha = ++vez;
   const novaUrl = URL.createObjectURL(f);
   $('erro').textContent = '';
   $('abrir').textContent = 'Abrindo…';
+  let fonte = null;
   try {
-    let fonte, w, h, dur = 0, leitor = null, primeiro = null;
+    let w, h, dur = 0;
     if (eVideo(f)) {
-      // No Android o <video> só decodifica depois que toca (e às vezes só dentro da página).
-      // Por isso a imagem parada vem direto do arquivo; o <video> fica pra tocar.
-      fonte = document.createElement('video');
-      fonte.className = 'fonte'; fonte.playsInline = true; fonte.muted = true; fonte.preload = 'auto'; fonte.src = novaUrl;
-      $('mesa').after(fonte);
-      const pronto = fonte.readyState ? null : esperar(fonte, 'loadedmetadata');
-      try {
-        leitor = await Quadros.abrir(f);
-        primeiro = leitor && await leitor.em(0);
-      } catch (err) { console.warn(err); leitor = null; }
-      try { await pronto; } catch (err) { fonte.remove(); throw err; }
-      w = leitor?.largura || fonte.videoWidth; h = leitor?.altura || fonte.videoHeight; dur = fonte.duration;
-      if (!w) { fonte.remove(); throw new Aviso('Esse arquivo só tem som, ou o navegador não conhece esse tipo de vídeo.'); }
-      if (!Number.isFinite(dur)) { // gravações do navegador não dizem a duração
-        dur = leitor ? await leitor.duracao() : 0;
-        if (!dur) {
-          fonte.currentTime = 1e7;
-          await esperar(fonte, 'seeked');
-          dur = Number.isFinite(fonte.duration) ? fonte.duration : fonte.currentTime;
-          fonte.currentTime = 0;
-        }
-      }
+      fonte = novoVideo(novaUrl);
+      await esperar(fonte, 'loadedmetadata');
+      w = fonte.videoWidth; h = fonte.videoHeight;
+      if (!w) throw new Aviso('Esse arquivo só tem som, ou o navegador não conhece esse tipo de vídeo.');
+      dur = await duracaoDe(fonte, f);
     } else {
       fonte = new Image();
       fonte.src = novaUrl;
       await fonte.decode();
       w = fonte.naturalWidth; h = fonte.naturalHeight;
     }
-    if (minha !== vez) { URL.revokeObjectURL(novaUrl); leitor?.fechar(); if (dur) fonte.remove(); return; }
-    fechar();
-    quadros = leitor; parado = primeiro;
-    arquivo = f; url = novaUrl; img = fonte; video = dur ? fonte : null;
-    e = { largura: w, altura: h, giro: 0, prop: null, corte: { x: 0, y: 0, w: 1, h: 1 }, textos: [], sel: -1,
-      ini: 0, fim: dur, dur, som: true, volOriginal: 1, musica: null, volMusica: 0.8, iniMusica: 0 };
-    mexeu = false;
-    document.body.classList.remove('vazio');
-    document.body.classList.toggle('foto', !video);
-    $('inicio').hidden = true; $('mesa').hidden = false;
-    if (video) prepararVideo(minha);
-    trocarAba('cortar');
-    mostrarTudo();
+    if (minha !== vez) { URL.revokeObjectURL(novaUrl); fonte.remove(); return; }
+    montarMesa(fonte, w, h, dur, { arquivo: f, url: novaUrl });
   } catch (err) {
+    fonte?.remove();
     URL.revokeObjectURL(novaUrl);
     if (minha !== vez) return;
     const texto = err instanceof Aviso ? err.message : 'Este navegador não consegue abrir esse arquivo. Tente outro.';
@@ -87,62 +80,74 @@ async function abrir(f) {
   } finally { if (minha === vez) $('abrir').textContent = 'Escolher vídeo ou foto'; }
 }
 
+/** Troca o que está aberto. `de`: { arquivo, url } do aparelho, ou { remoto } de um link. */
+function montarMesa(fonte, w, h, dur, de) {
+  fechar();
+  arquivo = de.arquivo || null; url = de.url || null; remoto = de.remoto || null;
+  img = fonte; video = dur ? fonte : null;
+  e = { largura: w, altura: h, giro: 0, prop: null, corte: { x: 0, y: 0, w: 1, h: 1 }, textos: [], sel: -1,
+    ini: 0, fim: dur, dur, som: true, volOriginal: 1, musica: null, volMusica: 0.8, iniMusica: 0 };
+  mexeu = false;
+  document.body.classList.remove('vazio');
+  document.body.classList.toggle('foto', !video);
+  $('inicio').hidden = true; $('mesa').hidden = false; $('moldura').hidden = !video;
+  if (video) prepararVideo();
+  trocarAba('cortar');
+  mostrarTudo();
+}
+
 function fechar() {
   parar();
   tirarMusica();
   if (video) { video.removeAttribute('src'); video.load(); video.remove(); }
-  quadros?.fechar(); quadros = parado = null;
   if (url) URL.revokeObjectURL(url);
-  url = video = null;
+  url = video = remoto = null;
   $('quadros').replaceChildren();
 }
 
-function prepararVideo(minha) {
-  video.addEventListener('seeked', redesenhar);
-  video.addEventListener('loadeddata', redesenhar);
-  const v = video, n = 10;
+function prepararVideo() {
+  const v = video;
+  destino = null;
+  v.addEventListener('seeked', () => {
+    if (v === video && destino !== null) { const t = destino; destino = null; v.currentTime = t; }
+  });
+  // No Android a imagem só aparece depois que o vídeo toca: toca mudo e para na hora.
+  v.play().then(() => { if (v === video && !tocando) { v.pause(); v.currentTime = e.ini; } }).catch(() => {});
+
+  $('som-original').hidden = false; $('sem-som').hidden = true;
+  const som = (tem) => { if (v === video) { $('som-original').hidden = !tem; $('sem-som').hidden = tem; } };
+  if (remoto) {
+    som(remoto.som);
+    const tira = new Image();
+    tira.src = `${remoto.base}/tira`; tira.alt = ''; tira.draggable = false;
+    tira.onerror = () => tira.remove();
+    $('quadros').replaceChildren(tira);
+    return;
+  }
+  temSom(arquivo).then(som).catch(() => {});
+  const n = 10;
   const caixas = Array.from({ length: n }, () => document.createElement('canvas'));
   $('quadros').replaceChildren(...caixas);
   miniaturas(arquivo, e.dur, n, (i, c) => {
-    if (minha !== vez || v !== video) return false;
+    if (v !== video) return false;
     if (!c) return;
     caixas[i].width = c.width; caixas[i].height = c.height;
     caixas[i].getContext('2d').drawImage(c, 0, 0);
-  }).catch(() => {});
-  $('som-original').hidden = false; $('sem-som').hidden = true;
-  temSom(arquivo).then((tem) => {
-    if (v !== video) return;
-    $('som-original').hidden = !tem; $('sem-som').hidden = tem;
   }).catch(() => {});
 }
 
 /* ---------- Prévia ---------- */
 
-/** O que desenhar agora: tocando, o <video>; parado, o quadro lido do arquivo. */
-function imagem() {
-  if (!video) return img;
-  if (tocando && rodando) return video;
-  return parado || (video.readyState >= 2 ? video : null);
-}
+// A foto é desenhada no canvas. O vídeo fica por baixo dele, como elemento normal da página:
+// o Firefox do Android não deixa copiar a imagem de um vídeo pro canvas (sai vazia).
 
-let querendo = null, lendo = false;
-/** Lê o quadro do tempo `t`. Se pedirem vários, faz só o último. */
-async function lerQuadro(t) {
-  querendo = t;
-  if (lendo || !quadros) return;
-  lendo = true;
-  const q = quadros;
-  try {
-    while (querendo !== null && q === quadros) {
-      const alvo = querendo;
-      querendo = null;
-      const c = await q.em(alvo);
-      if (c && q === quadros) { parado = c; redesenhar(); }
-    }
-  } catch (err) { console.warn(err); } finally {
-    lendo = false;
-    if (querendo !== null && quadros && q !== quadros) lerQuadro(querendo);
-  }
+/** Põe o <video> no lugar certo: moldura = o que aparece; dentro dela, o quadro inteiro girado. */
+function encaixarVideo(r, inteiro) {
+  const c = inteiro ? { x: 0, y: 0, w: 1, h: 1 } : e.corte;
+  const w = r.w / c.w, h = r.h / c.h, [a, b] = e.giro % 2 ? [h, w] : [w, h];
+  const px = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, `${v}px`]));
+  Object.assign($('moldura').style, px({ left: r.x, top: r.y, width: r.w, height: r.h }));
+  Object.assign(video.style, px({ left: -c.x * w + (w - a) / 2, top: -c.y * h + (h - b) / 2, width: a, height: b }), { transform: `rotate(${e.giro * 90}deg)` });
 }
 
 /** Onde a imagem aparece dentro do canvas, em pixels de tela. */
@@ -164,15 +169,16 @@ function desenhar() {
   ctx.setTransform(d, 0, 0, d, 0, 0);
   ctx.clearRect(0, 0, tela.clientWidth, tela.clientHeight);
   const r = area();
-  const quadro = imagem();
-  if (r.w <= 0 || r.h <= 0 || !quadro) return;
+  if (r.w <= 0 || r.h <= 0) return;
+  if (video) encaixarVideo(r, aba === 'cortar');
+  const foto = video ? null : img;
   if (aba === 'cortar') {
-    pintarQuadro(ctx, quadro, e.giro, r.x, r.y, r.w, r.h);
+    if (foto) pintarQuadro(ctx, foto, e.giro, r.x, r.y, r.w, r.h);
     desenharCorte(r);
   } else {
     ctx.save();
     ctx.translate(r.x, r.y);
-    pintar(ctx, quadro, e, r.w, r.h);
+    pintar(ctx, foto, e, r.w, r.h);
     const t = aba === 'texto' && e.textos[e.sel];
     if (t && t.texto.trim()) {
       const m = medir(ctx, t, r.w, r.h);
@@ -342,21 +348,20 @@ function pontoMusica() {
 async function tocar() {
   if (!video) return;
   if (video.currentTime < e.ini || video.currentTime >= e.fim - 0.05) video.currentTime = e.ini;
-  tocando = true; rodando = false;
+  tocando = true; destino = null;
   document.body.classList.add('tocando'); $('tocar').setAttribute('aria-label', 'Pausar');
   volumes();
   if (som) { som.currentTime = pontoMusica(); som.play().catch(() => {}); }
   const v = video;
   try { await v.play(); } catch { if (v === video) parar(); return; }
   if (v !== video || !tocando) return;
-  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => { rodando = true; }); else rodando = true;
   passo();
 }
 
 function parar() {
   tocando = false;
   document.body.classList.remove('tocando'); $('tocar').setAttribute('aria-label', 'Tocar');
-  if (video && !video.paused) { video.pause(); lerQuadro(video.currentTime); }
+  if (video && !video.paused) video.pause();
   som?.pause();
 }
 
@@ -371,15 +376,14 @@ function passo() {
     if (som.ended || Math.abs(som.currentTime - certo) > 0.3) { som.currentTime = certo; som.play().catch(() => {}); }
   }
   mostrarAgulha();
-  redesenhar();
   requestAnimationFrame(passo);
 }
 
 function irPara(t) {
-  video.currentTime = limitar(t, 0, Math.max(0, e.dur - 0.01));
+  t = limitar(t, 0, Math.max(0, e.dur - 0.01));
+  if (video.seeking) destino = t; else video.currentTime = t; // arrastando rápido, vale só o último
   if (som && tocando) som.currentTime = pontoMusica();
-  mostrarAgulha(video.currentTime);
-  lerQuadro(video.currentTime);
+  mostrarAgulha(t);
 }
 
 function mostrarAgulha(t = video.currentTime) { $('agulha').style.left = `${limitar(t / e.dur, 0, 1) * 100}%`; }
@@ -591,12 +595,12 @@ let resultado = null, controle = null;
 let volta = null; // endereço que recebe o arquivo pronto, quando o editor abriu por um link
 
 function janela(titulo, texto, { barra = false, pronto = false, voltar = false, fechar: rotulo }) {
-  $('j-titulo').textContent = titulo; $('j-texto').textContent = texto;
+  $('j-titulo').textContent = titulo; $('j-texto').textContent = texto; $('j-texto').hidden = !texto;
   $('j-barra').hidden = !barra; $('j-barra').value = 0;
-  $('j-baixar').hidden = !pronto;
-  $('j-compartilhar').hidden = !(pronto && navigator.canShare?.({ files: [resultado.arquivo] }));
-  $('j-mandar').hidden = !(pronto && volta); $('j-voltar').hidden = !voltar;
-  $('janela').classList.toggle('do-link', !!volta);
+  $('j-principais').hidden = !pronto;
+  $('j-gerar').hidden = !!resultado; $('j-baixar').hidden = !resultado;
+  $('j-fig').hidden = !volta; $('j-midia').hidden = !(pronto && volta); $('j-voltar').hidden = !voltar;
+  $('j-compartilhar').hidden = !(pronto && resultado && navigator.canShare?.({ files: [resultado.arquivo] }));
   $('j-fechar').textContent = rotulo;
   if (!$('janela').open) $('janela').showModal();
 }
@@ -608,6 +612,7 @@ const tamanho = (b) => (b < 1e6 ? `${Math.max(1, Math.round(b / 1e3))} KB` : `${
 clique('salvar', async () => {
   if (controle) return;
   parar(); limparResultado();
+  if (remoto) { mostrarPronto(); return; } // quem monta é o outro lado, já no formato escolhido
   controle = new AbortController();
   const { signal: sinal } = controle;
   janela('Salvando…', video ? 'Deixe esta tela aberta até terminar.' : 'Só um instante.', { barra: !!video, fechar: 'Cancelar' });
@@ -619,10 +624,7 @@ clique('salvar', async () => {
       ? await salvarVideo(e, arquivo, { sinal, progresso: (p) => { $('j-barra').value = p; } })
       : await salvarFoto(e, img, /png|webp|gif|svg/.test(arquivo.type));
     if (sinal.aborted) throw new Cancelado();
-    const nome = `${arquivo.name.replace(/\.[^.]+$/, '') || 'arquivo'}-editado.${r.ext}`;
-    resultado = { arquivo: new File([r.blob], nome, { type: r.blob.type }), url: URL.createObjectURL(r.blob) };
-    $('j-baixar').href = resultado.url; $('j-baixar').download = nome;
-    resultado.texto = `${r.W} × ${r.H}, ${tamanho(r.blob.size)}. ${r.aviso || ''}`.trim();
+    guardarResultado(r.blob, r.ext, `${r.W} × ${r.H}, ${tamanho(r.blob.size)}. ${r.aviso || ''}`.trim());
     mostrarPronto();
   } catch (err) {
     if (err instanceof Cancelado || sinal.aborted) $('janela').close();
@@ -632,41 +634,77 @@ clique('salvar', async () => {
     }
   } finally { controle = null; acesa?.release().catch(() => {}); }
 });
-function mostrarPronto(texto = resultado.texto) { janela('Pronto', texto, { pronto: true, fechar: 'Continuar editando' }); }
+/** O que mudou no vídeo, pra ser montado do outro lado. Os textos vão desenhados, iguais aos da tela. */
+async function receita() {
+  const [W, H] = tamanhoSaida(e, 1920, true);
+  const f = new FormData();
+  f.set('receita', JSON.stringify({ corte: e.corte, giro: e.giro, W, H, ini: e.ini, fim: e.fim, som: e.som, volOriginal: e.volOriginal, volMusica: e.volMusica, iniMusica: e.iniMusica }));
+  if (e.musica && e.volMusica > 0) f.set('musica', e.musica.arquivo, 'musica');
+  if (e.textos.some((t) => t.texto.trim())) {
+    await Promise.all([document.fonts.load('800 20px Onest'), document.fonts.load('400 20px Anton')]);
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    pintar(c.getContext('2d'), null, e, W, H);
+    f.set('texto', await new Promise((ok) => { c.toBlob(ok, 'image/png'); }), 'texto');
+  }
+  return f;
+}
 
-/** Devolve o arquivo pra quem mandou o link. Resolve com o status HTTP (0 se a internet falhar). */
+function guardarResultado(blob, ext, texto) {
+  const nome = `${arquivo?.name.replace(/\.[^.]+$/, '') || 'video'}-editado.${ext}`;
+  resultado = { arquivo: new File([blob], nome, { type: blob.type }), url: URL.createObjectURL(blob), texto };
+  $('j-baixar').href = resultado.url; $('j-baixar').download = nome;
+}
+
+function mostrarPronto(texto = resultado?.texto ?? '') { janela('Pronto', texto, { pronto: true, fechar: 'Continuar editando' }); }
+
+/** Devolve o arquivo pra quem mandou o link. Resolve com { status, blob }; status 0 se a internet falhar. */
 function enviar(destino, f, sinal, progresso) {
   return new Promise((ok, ruim) => {
     const x = new XMLHttpRequest(); // o fetch não diz quanto já subiu
     x.open('POST', destino);
-    x.setRequestHeader('content-type', f.type);
+    x.responseType = 'blob';
+    if (!(f instanceof FormData)) x.setRequestHeader('content-type', f.type);
     x.upload.onprogress = (ev) => { if (ev.lengthComputable) progresso(ev.loaded / ev.total); };
-    x.onload = () => ok(x.status);
-    x.onerror = () => ok(0);
+    x.onload = () => ok({ status: x.status, blob: x.response });
+    x.onerror = () => ok({ status: 0 });
     x.onabort = () => ruim(new Cancelado());
     sinal.addEventListener('abort', () => x.abort());
     x.send(f);
   });
 }
 
+const falha = (status) => (status === 404 ? 'O link venceu. Peça outro pra continuar.'
+  : status === 413 ? 'O arquivo passou de 64 MB e não dá pra mandar por aqui. Corte um trecho menor.'
+    : status === 429 ? 'Já tem um envio andando, ou esse link chegou no limite. Espere um pouco e tente de novo.'
+      : status === 400 ? 'Não deu pra montar o vídeo com essas mudanças. Se colocou uma música, tente outro arquivo.'
+        : 'Não consegui mandar. Confira a internet e tente de novo.');
+
 async function mandar(como) {
   if (controle) return;
   controle = new AbortController();
-  janela('Mandando…', 'Deixe esta tela aberta até terminar.', { barra: true, fechar: 'Cancelar' });
+  const { signal: sinal } = controle;
+  const baixar = como === 'baixar';
+  janela(baixar ? 'Montando o vídeo…' : 'Mandando…', 'Deixe esta tela aberta até terminar.', { barra: true, fechar: 'Cancelar' });
+  if (baixar) $('j-barra').removeAttribute('value'); // não dá pra saber quanto falta
   try {
-    const status = await enviar(`${volta}/${como}`, resultado.arquivo, controle.signal, (p) => { $('j-barra').value = p; });
-    if (status === 200) {
-      mexeu = false;
-      const celular = matchMedia('(pointer: coarse)').matches;
-      janela('Enviado', celular ? 'Já vai aparecer na conversa.' : 'Já vai aparecer na conversa. Pode fechar esta aba.', { voltar: celular, fechar: 'Continuar editando' });
-      if (celular) voltarProApp(); else window.close(); // o navegador só fecha abas que vieram de um link
-    } else {
-      mostrarPronto(status === 404 ? 'O link venceu e não deu pra mandar. Baixe ou compartilhe o arquivo.'
-        : status === 413 ? 'O arquivo passou de 64 MB e não dá pra mandar por aqui. Corte um trecho menor.'
-          : status === 429 ? 'Já tem um envio andando, ou esse link chegou no limite. Espere um pouco ou baixe o arquivo.'
-            : 'Não consegui mandar. Confira a internet e tente de novo.');
+    const corpo = remoto ? await receita() : resultado.arquivo;
+    const { status, blob } = await enviar(`${volta}/${como}`, corpo, sinal, (p) => { if (!baixar) $('j-barra').value = p; });
+    if (status !== 200) { mostrarPronto(falha(status)); return; }
+    if (baixar) {
+      guardarResultado(new Blob([blob], { type: 'video/mp4' }), 'mp4', `Vídeo montado, ${tamanho(blob.size)}.`);
+      mostrarPronto();
+      $('j-baixar').click();
+      return;
     }
-  } catch { mostrarPronto(); } finally { controle = null; }
+    mexeu = false;
+    const celular = matchMedia('(pointer: coarse)').matches;
+    janela('Enviado', celular ? 'Já vai aparecer na conversa.' : 'Já vai aparecer na conversa. Pode fechar esta aba.', { voltar: celular, fechar: 'Continuar editando' });
+    if (celular) voltarProApp(); else window.close(); // o navegador só fecha abas que vieram de um link
+  } catch (err) {
+    if (!(err instanceof Cancelado)) console.error(err);
+    mostrarPronto(err instanceof Cancelado ? undefined : falha(0));
+  } finally { controle = null; }
 }
 
 /** Abre o WhatsApp e, quando ele aparecer, fecha esta aba. */
@@ -676,13 +714,14 @@ function voltarProApp() {
   const plano = setTimeout(() => { if (!document.hidden) location.href = 'whatsapp://send'; }, 1500); // nem toda versão conhece o primeiro
   location.href = 'whatsapp://app';
 }
+clique('j-gerar', () => mandar('baixar'));
 clique('j-midia', () => mandar('midia'));
 clique('j-fig', () => mandar('fig'));
 clique('j-voltar', voltarProApp);
 clique('j-baixar', () => { mexeu = false; });
 clique('j-compartilhar', async () => {
   try { await navigator.share({ files: [resultado.arquivo] }); mexeu = false; } catch (err) {
-    if (err.name !== 'AbortError') $('j-texto').textContent = 'Não deu pra compartilhar direto. Use o Baixar.';
+    if (err.name !== 'AbortError') $('j-texto').textContent = 'Não deu pra compartilhar direto. Salve no dispositivo.';
   }
 });
 const sair = () => {
@@ -695,40 +734,80 @@ $('janela').addEventListener('cancel', (ev) => { ev.preventDefault(); sair(); })
 
 // editor/#a=<túnel>.<código>: o arquivo vem de um endereço temporário. O que fica depois
 // do # não é enviado pro servidor do site.
+// editor/#v=...: é um vídeo, e o endereço também monta o resultado. Aí não precisa baixar
+// tudo: o vídeo abre assim que o começo chega.
+
+/** Tenta até 8 vezes: o endereço é novo e pode demorar uns segundos pra existir em toda a internet. */
+async function insistir(minha, tentar) {
+  for (let i = 0; i < 8 && minha === vez; i++) {
+    if (i) await new Promise((ok) => setTimeout(ok, 600 + i * 500));
+    try { return await tentar(); } catch (err) { if (err instanceof Aviso) throw err; }
+  }
+  throw new Aviso('Não consegui carregar o arquivo desse link. Confira a internet e recarregue a página.');
+}
+
+async function pedir(endereco) {
+  const res = await fetch(endereco, { cache: 'no-store', referrerPolicy: 'no-referrer', credentials: 'omit' });
+  if (res.status === 404) throw new Aviso('Esse link já venceu. Peça outro ou escolha um arquivo.');
+  if (!res.ok) throw new Error(res.status);
+  return res;
+}
+
+async function abrirVideoRemoto(base, minha) {
+  const info = insistir(minha, async () => (await pedir(`${base}/info`)).json());
+  const v = insistir(minha, async () => {
+    const x = novoVideo(base);
+    try { await esperar(x, 'loadedmetadata'); return x; } catch (err) { x.remove(); throw err; }
+  });
+  v.catch(() => {}); // se o link venceu, quem avisa é o de cima
+  let som;
+  try { ({ som } = await info); } catch (err) { v.then((x) => x.remove(), () => {}); throw err; }
+  const x = await v;
+  const dur = await duracaoDe(x);
+  if (minha !== vez) { x.remove(); return; }
+  montarMesa(x, x.videoWidth, x.videoHeight, dur, { remoto: { base, som: !!som } });
+}
+
+async function baixarArquivo(base, minha, progresso) {
+  return insistir(minha, async () => {
+    const res = await pedir(base);
+    const tipo = (res.headers.get('content-type') || '').split(';')[0], total = Number(res.headers.get('content-length')) || 0;
+    if (!/^(image|video)\//.test(tipo)) throw new Aviso('Esse link não tem foto nem vídeo.');
+    const partes = [];
+    let veio = 0;
+    const leitor = res.body.getReader();
+    for (;;) {
+      const { value, done } = await leitor.read();
+      if (done) break;
+      partes.push(value); veio += value.length;
+      if (total) progresso(Math.min(99, Math.floor(veio / total * 100)));
+    }
+    if (total && veio < total) throw new Error('cortado');
+    return new File(partes, `${tipo.startsWith('video') ? 'video' : 'foto'}.${tipo.split('/')[1].replace('jpeg', 'jpg')}`, { type: tipo });
+  });
+}
+
 async function abrirDoLink() {
-  const m = location.hash.match(/^#a=([a-z0-9-]{3,80})\.([\w-]{20,64})$/);
+  const m = location.hash.match(/^#([av])=([a-z0-9-]{3,80})\.([\w-]{20,64})$/);
   if (!m) return;
-  const minha = ++vez;
+  const minha = ++vez, base = `https://${m[2]}.trycloudflare.com/${m[3]}`;
   $('erro').textContent = '';
   const botao = $('abrir');
+  const solta = () => { botao.disabled = false; botao.textContent = 'Escolher vídeo ou foto'; };
   botao.disabled = true; botao.textContent = 'Carregando…';
-  let f = null, expirou = false;
-  // o endereço é novo e pode levar alguns segundos pra existir em toda a internet
-  for (let i = 0; i < 8 && !f && !expirou && minha === vez; i++) {
-    if (i) await new Promise((ok) => setTimeout(ok, 1500 + i * 500));
-    try {
-      const res = await fetch(`https://${m[1]}.trycloudflare.com/${m[2]}`, { cache: 'no-store', referrerPolicy: 'no-referrer', credentials: 'omit' });
-      if (res.status === 404) { expirou = true; break; }
-      if (!res.ok) continue;
-      const tipo = (res.headers.get('content-type') || '').split(';')[0], total = Number(res.headers.get('content-length')) || 0;
-      if (!/^(image|video)\//.test(tipo)) { expirou = true; break; }
-      const partes = [];
-      let veio = 0;
-      const leitor = res.body.getReader();
-      for (;;) {
-        const { value, done } = await leitor.read();
-        if (done) break;
-        partes.push(value); veio += value.length;
-        if (total) botao.textContent = `Carregando… ${Math.min(99, Math.floor(veio / total * 100))}%`;
-      }
-      if (total && veio < total) continue;
-      f = new File(partes, `${tipo.startsWith('video') ? 'video' : 'foto'}.${tipo.split('/')[1].replace('jpeg', 'jpg')}`, { type: tipo });
-    } catch { /* tenta de novo */ }
+  try {
+    if (m[1] === 'v') { await abrirVideoRemoto(base, minha); if (minha === vez) volta = base; } else {
+      const f = await baixarArquivo(base, minha, (p) => { botao.textContent = `Carregando… ${p}%`; });
+      if (minha !== vez) return;
+      solta(); volta = base;
+      await abrir(f);
+      return;
+    }
+  } catch (err) {
+    console.warn(err);
+    if (minha === vez) $('erro').textContent = err instanceof Aviso ? err.message : 'Este navegador não consegue abrir esse vídeo. Tente em outro.';
   }
-  if (minha !== vez) return;
-  botao.disabled = false; botao.textContent = 'Escolher vídeo ou foto';
-  if (f) { volta = `https://${m[1]}.trycloudflare.com/${m[2]}`; await abrir(f); }
-  else $('erro').textContent = expirou ? 'Esse link já venceu. Peça outro ou escolha um arquivo.' : 'Não consegui carregar o arquivo desse link. Confira a internet e recarregue a página.';
+  if (minha === vez) solta();
 }
 addEventListener('hashchange', abrirDoLink);
 abrirDoLink();
