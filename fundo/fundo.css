@@ -1,0 +1,10 @@
+.palco { overflow: hidden; margin: 4px 0; }
+.pincel { position: absolute; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--tinta); transform: translate(-50%, -50%); pointer-events: none; }
+.espera { position: absolute; inset: auto 20px 20px; padding: 16px 18px; border-radius: 16px; background: #fff; color: var(--tinta); font-weight: 700; }
+.espera progress { margin-top: 10px; }
+.chip:disabled { opacity: .45; }
+.transparente { background: repeating-conic-gradient(#c3c9ee 0 25%, #fff 0 50%) 50% / 16px 16px; }
+.com-foto { background: #232a63 center / cover; }
+.com-foto svg { display: block; width: 20px; margin: auto; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.painel .erro:empty { display: none; }
+.trabalhando :is(#salvar, #trocar, .painel, .abas) { pointer-events: none; opacity: .4; }

@@ -1,5 +1,5 @@
 import { planejar } from '../assets/ia/motor.js?v=1';
-import { melhorar, temGpu, Cancelado } from '../assets/ia/fila.js?v=1';
+import { melhorar, temGpu, Cancelado } from '../assets/ia/fila.js?v=2';
 import { Aviso, baseDoLink, baixarFoto, enviar, falhaDoEnvio, voltarProApp, tamanho } from '../assets/volta.js?v=1';
 
 const $ = (id) => document.getElementById(id);
