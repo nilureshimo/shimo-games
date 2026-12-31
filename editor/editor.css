@@ -31,6 +31,9 @@ button { cursor: pointer; border: 0; background: none; touch-action: manipulatio
 /* Mesa */
 .mesa { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .palco { flex: 1; min-height: 90px; position: relative; }
+/* O vídeo fica por baixo do canvas, que só desenha o corte e os textos. */
+.moldura { position: absolute; overflow: hidden; pointer-events: none; }
+.moldura video { position: absolute; object-fit: fill; max-width: none; }
 #tela { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; border-radius: 0; }
 #tela:focus-visible { outline-offset: -3px; }
 
@@ -42,6 +45,7 @@ button { cursor: pointer; border: 0; background: none; touch-action: manipulatio
 .linha { flex: 1; padding-left: 14px; }
 .fita { position: relative; height: 48px; touch-action: none; cursor: pointer; }
 .quadros { position: absolute; inset: 0; display: flex; overflow: hidden; border-radius: 8px; background: #232a63; }
+.quadros img { width: 100%; height: 100%; object-fit: fill; }
 .quadros canvas { flex: 1 1 0; width: 0; height: 100%; object-fit: cover; }
 .fora { position: absolute; top: 0; bottom: 0; background: rgb(16 20 58 / .78); pointer-events: none; }
 #fora-a { left: 0; } #fora-b { right: 0; }
@@ -92,16 +96,12 @@ progress { appearance: none; display: block; width: 100%; height: 12px; margin-t
 progress::-webkit-progress-bar { background: var(--claro); }
 progress::-webkit-progress-value { background: var(--azul); }
 progress::-moz-progress-bar { background: var(--azul); }
-.j-acoes { display: grid; gap: 10px; margin-top: 20px; }
-.j-mandar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.j-mandar[hidden] { display: none; }
-.j-mandar p { grid-column: 1 / -1; font-weight: 600; color: var(--tinta); }
-.j-mandar button { display: grid; justify-items: center; gap: 6px; padding: 16px 8px 14px; border-radius: 16px; background: var(--azul); color: #fff; font-size: 17px; font-weight: 700; }
-.j-mandar svg { width: 34px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-#j-voltar { margin-top: 20px; }
-#j-voltar[hidden] { display: none; }
-.do-link .j-acoes .botao-azul { background: var(--claro); color: var(--tinta); }
-dialog .chip { background: var(--claro); min-height: 48px; }
+.j-principais { display: flex; gap: 10px; margin-top: 18px; }
+.j-principais > * { flex: 1; display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 118px; padding: 14px 10px; border-radius: 16px; background: var(--azul); color: #fff; font-size: 17px; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; }
+dialog svg { width: 34px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.j-acoes { display: grid; gap: 8px; margin-top: 16px; }
+dialog .chip { display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--claro); min-height: 48px; }
+dialog .chip svg { width: 22px; }
 
 /* Escrevendo, com o teclado aberto: só a prévia, o campo e as opções do texto. */
 #pronto { display: none; background: #fff; color: var(--tinta); }
@@ -109,9 +109,6 @@ dialog .chip { background: var(--claro); min-height: 48px; }
 .digitando :is(.barra, .tempo, .abas, #outro-texto, #apagar-texto, #opcoes-texto .regua) { display: none; }
 .digitando .painel { max-height: 65%; padding-block: 8px; }
 .digitando #opcoes-texto { gap: 6px; }
-
-/* O <video> fica na página (o Android exige), mas quem aparece é a prévia desenhada. */
-.fonte { position: fixed; right: 0; bottom: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }
 
 @media (min-width: 800px) {
   .mesa { display: grid; grid-template: "palco abas" auto "palco painel" 1fr "tempo painel" auto / 1fr 360px; }
