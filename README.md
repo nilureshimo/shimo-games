@@ -3,7 +3,7 @@
 Site de ferramentas simples pra usar no navegador, em
 https://nilureshimo.github.io/shimo-hub/. Cada ferramenta tem a própria aba;
 por enquanto, o editor de vídeo e foto (`editor/`), o de PDF (`pdf/`), melhorar
-foto (`melhorar/`) e baixar por link (`baixar/`).
+foto (`melhorar/`), tirar o fundo (`fundo/`) e baixar por link (`baixar/`).
 
 ## Estrutura
 
@@ -14,6 +14,7 @@ editor/             editor: editor.js (tela), desenho.js (corte e textos),
 pdf/                PDF: pdf.js (tela), folha.js (medidas e desenho da página),
                     arquivos.js (abre fotos e PDFs), gerar.js (monta o PDF)
 melhorar/           melhorar foto (tela)
+fundo/              tirar o fundo (tela); a conta fica em assets/ia/recorte.js
 baixar/             baixar por link (tela); quem baixa é o endereço do link de acesso
 assets/ia/          motor.js (a conta, igual no navegador e no Node), trabalho.js (roda o
                     modelo), fila.js (reparte entre placa de vídeo e processador)
@@ -27,8 +28,8 @@ assets/previa.jpg   imagem que aparece quando o link é compartilhado
 sw.js               limpa o cache do site antigo em quem já visitou
 ```
 
-Não mude nem apague `assets/libs/ort/` e `assets/modelos/foto-leve.onnx`: outros
-programas baixam esses arquivos daqui e conferem se são os mesmos. Versão nova
+Não mude nem apague `assets/libs/ort/` nem `foto-leve.onnx` e `recorte.onnx`
+(`assets/modelos/`): outros programas baixam esses arquivos daqui e conferem se são os mesmos. Versão nova
 entra com outro nome.
 
 Não tem build: o GitHub Pages publica a `main` como está.

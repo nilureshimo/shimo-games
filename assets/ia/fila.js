@@ -113,3 +113,15 @@ export async function melhorar(tela, nivel, { sinal, aoPlanejar, aoColar, aviso,
   }
   return tentar(false);
 }
+
+/** Roda um modelo qualquer uma vez só, no processador. */
+export async function rodarUmaVez(modelo, dados, forma, { sinal, aoBaixar = () => {} }) {
+  const peso = await baixarModelo(modelo, sinal, aoBaixar), t = novoTrabalhador();
+  try {
+    const parar = new Promise((_, ruim) => { sinal.addEventListener('abort', () => ruim(new Cancelado()), { once: true }); });
+    return await Promise.race([(async () => {
+      await t.pedir({ tipo: 'preparar', gpu: false, modelo: peso });
+      return (await t.pedir({ tipo: 'direto', dados, forma })).px;
+    })(), parar]);
+  } finally { t.fim(); }
+}
