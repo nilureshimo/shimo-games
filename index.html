@@ -20,7 +20,7 @@
   <link rel="icon" href="assets/icone.svg?v=3" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icone-192.png?v=3">
   <link rel="preload" href="assets/fontes/onest.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/site.css?v=3">
+  <link rel="stylesheet" href="assets/site.css?v=4">
 </head>
 <body>
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -35,7 +35,7 @@
       <div class="texto">
         <h1>Ferramentas simples, direto no navegador</h1>
         <p>Edite vídeos e fotos pelo celular ou pelo computador, sem instalar nada.</p>
-        <a class="botao" href="#como">Como funciona</a>
+        <a class="botao" href="editor/">Abrir o editor</a>
       </div>
 
       <svg class="cena" viewBox="0 44 480 350" role="img" aria-label="Um vídeo de um gato sendo recortado em quadrado">
@@ -122,21 +122,17 @@
     <div class="faixa">
       <h2>Ferramentas</h2>
       <p class="intro">A primeira é o editor de vídeo e foto. As próximas entram aqui.</p>
-      <!--
-        Nova ferramenta: crie a pasta dela (ex.: editor/index.html) e copie um <li> aqui.
-        Quando estiver no ar, troque o <div class="ferramenta"> por <a class="ferramenta" href="editor/">
-        e tire o "Em construção".
-      -->
+      <!-- Nova ferramenta: crie a pasta dela e copie um <li> aqui. -->
       <ul>
         <li>
-          <div class="ferramenta">
+          <a class="ferramenta" href="editor/">
             <svg class="icone" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 6V44H58M6 20H44V58" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <div>
               <h3>Editor de vídeo e foto</h3>
-              <p>Recorte a imagem na posição certa e escolha o trecho do vídeo.</p>
+              <p>Corte no formato que quiser, escreva por cima, escolha o trecho e troque a música.</p>
             </div>
-            <p class="dados"><span>Em construção</span></p>
-          </div>
+            <p class="dados">Abrir</p>
+          </a>
         </li>
       </ul>
     </div>
