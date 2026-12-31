@@ -1,5 +1,5 @@
 // Gera o arquivo final dentro do próprio navegador. Nada é enviado pra lugar nenhum.
-import { pintar, tamanhoSaida } from './desenho.js';
+import { pintar, tamanhoSaida } from './desenho.js?v=2';
 
 export class Aviso extends Error {}
 export class Cancelado extends Error {}
@@ -164,4 +164,23 @@ export async function temSom(arquivo) {
   const MB = await mediabunny();
   const entrada = new MB.Input({ formats: MB.ALL_FORMATS, source: new MB.BlobSource(arquivo) });
   try { return !!(await entrada.getPrimaryAudioTrack()); } finally { entrada.dispose(); }
+}
+
+/** Lê quadros soltos de um vídeo, sem depender do <video>. */
+export class Quadros {
+  static async abrir(arquivo) {
+    const MB = await mediabunny();
+    const q = new Quadros();
+    q.entrada = new MB.Input({ formats: MB.ALL_FORMATS, source: new MB.BlobSource(arquivo) });
+    const vt = await q.entrada.getPrimaryVideoTrack();
+    if (!vt || !(await vt.canDecode())) { q.fechar(); return null; }
+    q.largura = await vt.getDisplayWidth(); q.altura = await vt.getDisplayHeight();
+    q.inicio = await vt.getFirstTimestamp();
+    const k = Math.min(1, 1280 / Math.max(q.largura, q.altura)); // basta pra tela do celular
+    q.leitor = new MB.CanvasSink(vt, { width: Math.round(q.largura * k), height: Math.round(q.altura * k), fit: 'fill' });
+    return q;
+  }
+  async em(t) { return (await this.leitor.getCanvas(Math.max(t, this.inicio)))?.canvas ?? null; }
+  duracao() { return this.entrada.computeDuration(); }
+  fechar() { this.entrada.dispose(); }
 }

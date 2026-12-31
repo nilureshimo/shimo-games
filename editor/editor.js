@@ -1,5 +1,5 @@
-import { girado, tamanhoSaida, pintar, pintarQuadro, medir } from './desenho.js';
-import { salvarFoto, salvarVideo, miniaturas, temSom, Aviso, Cancelado } from './salvar.js';
+import { girado, tamanhoSaida, pintar, pintarQuadro, medir } from './desenho.js?v=2';
+import { salvarFoto, salvarVideo, miniaturas, temSom, Quadros, Aviso, Cancelado } from './salvar.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -12,16 +12,19 @@ const tela = $('tela'), ctx = tela.getContext('2d');
 let e = null;          // tudo que foi editado
 let img = null;        // <video> ou foto
 let arquivo = null, url = null, video = null, som = null;
+let quadros = null;     // lê a imagem parada direto do arquivo
+let parado = null, rodando = false; // quadro parado; o <video> já está mostrando imagem?
 let aba = 'cortar', tocando = false, mexeu = false, vez = 0, pedido = 0;
 
 /* ---------- Abrir ---------- */
 
 const eVideo = (f) => f.type.startsWith('video/') || (!f.type && /\.(mp4|mov|webm|mkv|m4v|3gp)$/i.test(f.name));
 
-function esperar(alvo, bom) {
+function esperar(alvo, bom, prazo = 15000) {
   return new Promise((ok, ruim) => {
     alvo.addEventListener(bom, ok, { once: true });
     alvo.addEventListener('error', ruim, { once: true });
+    setTimeout(() => ruim(new Error('demorou')), prazo);
   });
 }
 
@@ -32,19 +35,29 @@ async function abrir(f) {
   $('erro').textContent = '';
   $('abrir').textContent = 'Abrindo…';
   try {
-    let fonte, w, h, dur = 0;
+    let fonte, w, h, dur = 0, leitor = null, primeiro = null;
     if (eVideo(f)) {
+      // No Android o <video> só decodifica depois que toca (e às vezes só dentro da página).
+      // Por isso a imagem parada vem direto do arquivo; o <video> fica pra tocar.
       fonte = document.createElement('video');
-      fonte.playsInline = true; fonte.preload = 'auto'; fonte.src = novaUrl;
-      await esperar(fonte, 'loadeddata');
-      w = fonte.videoWidth; h = fonte.videoHeight; dur = fonte.duration;
-      if (!w) throw new Aviso('Esse arquivo só tem som, sem imagem.');
+      fonte.className = 'fonte'; fonte.playsInline = true; fonte.muted = true; fonte.preload = 'auto'; fonte.src = novaUrl;
+      $('mesa').after(fonte);
+      const pronto = fonte.readyState ? null : esperar(fonte, 'loadedmetadata');
+      try {
+        leitor = await Quadros.abrir(f);
+        primeiro = leitor && await leitor.em(0);
+      } catch (err) { console.warn(err); leitor = null; }
+      try { await pronto; } catch (err) { fonte.remove(); throw err; }
+      w = leitor?.largura || fonte.videoWidth; h = leitor?.altura || fonte.videoHeight; dur = fonte.duration;
+      if (!w) { fonte.remove(); throw new Aviso('Esse arquivo só tem som, ou o navegador não conhece esse tipo de vídeo.'); }
       if (!Number.isFinite(dur)) { // gravações do navegador não dizem a duração
-        fonte.currentTime = 1e7;
-        await esperar(fonte, 'seeked');
-        dur = fonte.duration; if (!Number.isFinite(dur)) dur = fonte.currentTime;
-        fonte.currentTime = 0;
-        await esperar(fonte, 'seeked');
+        dur = leitor ? await leitor.duracao() : 0;
+        if (!dur) {
+          fonte.currentTime = 1e7;
+          await esperar(fonte, 'seeked');
+          dur = Number.isFinite(fonte.duration) ? fonte.duration : fonte.currentTime;
+          fonte.currentTime = 0;
+        }
       }
     } else {
       fonte = new Image();
@@ -52,8 +65,9 @@ async function abrir(f) {
       await fonte.decode();
       w = fonte.naturalWidth; h = fonte.naturalHeight;
     }
-    if (minha !== vez) { URL.revokeObjectURL(novaUrl); return; }
+    if (minha !== vez) { URL.revokeObjectURL(novaUrl); leitor?.fechar(); if (dur) fonte.remove(); return; }
     fechar();
+    quadros = leitor; parado = primeiro;
     arquivo = f; url = novaUrl; img = fonte; video = dur ? fonte : null;
     e = { largura: w, altura: h, giro: 0, prop: null, corte: { x: 0, y: 0, w: 1, h: 1 }, textos: [], sel: -1,
       ini: 0, fim: dur, dur, som: true, volOriginal: 1, musica: null, volMusica: 0.8, iniMusica: 0 };
@@ -76,7 +90,8 @@ async function abrir(f) {
 function fechar() {
   parar();
   tirarMusica();
-  if (video) { video.removeAttribute('src'); video.load(); }
+  if (video) { video.removeAttribute('src'); video.load(); video.remove(); }
+  quadros?.fechar(); quadros = parado = null;
   if (url) URL.revokeObjectURL(url);
   url = video = null;
   $('quadros').replaceChildren();
@@ -84,6 +99,7 @@ function fechar() {
 
 function prepararVideo(minha) {
   video.addEventListener('seeked', redesenhar);
+  video.addEventListener('loadeddata', redesenhar);
   const v = video, n = 10;
   const caixas = Array.from({ length: n }, () => document.createElement('canvas'));
   $('quadros').replaceChildren(...caixas);
@@ -101,6 +117,33 @@ function prepararVideo(minha) {
 }
 
 /* ---------- Prévia ---------- */
+
+/** O que desenhar agora: tocando, o <video>; parado, o quadro lido do arquivo. */
+function imagem() {
+  if (!video) return img;
+  if (tocando && rodando) return video;
+  return parado || (video.readyState >= 2 ? video : null);
+}
+
+let querendo = null, lendo = false;
+/** Lê o quadro do tempo `t`. Se pedirem vários, faz só o último. */
+async function lerQuadro(t) {
+  querendo = t;
+  if (lendo || !quadros) return;
+  lendo = true;
+  const q = quadros;
+  try {
+    while (querendo !== null && q === quadros) {
+      const alvo = querendo;
+      querendo = null;
+      const c = await q.em(alvo);
+      if (c && q === quadros) { parado = c; redesenhar(); }
+    }
+  } catch (err) { console.warn(err); } finally {
+    lendo = false;
+    if (querendo !== null && quadros && q !== quadros) lerQuadro(querendo);
+  }
+}
 
 /** Onde a imagem aparece dentro do canvas, em pixels de tela. */
 function area() {
@@ -121,14 +164,15 @@ function desenhar() {
   ctx.setTransform(d, 0, 0, d, 0, 0);
   ctx.clearRect(0, 0, tela.clientWidth, tela.clientHeight);
   const r = area();
-  if (r.w <= 0 || r.h <= 0) return;
+  const quadro = imagem();
+  if (r.w <= 0 || r.h <= 0 || !quadro) return;
   if (aba === 'cortar') {
-    pintarQuadro(ctx, img, e.giro, r.x, r.y, r.w, r.h);
+    pintarQuadro(ctx, quadro, e.giro, r.x, r.y, r.w, r.h);
     desenharCorte(r);
   } else {
     ctx.save();
     ctx.translate(r.x, r.y);
-    pintar(ctx, img, e, r.w, r.h);
+    pintar(ctx, quadro, e, r.w, r.h);
     const t = aba === 'texto' && e.textos[e.sel];
     if (t && t.texto.trim()) {
       const m = medir(ctx, t, r.w, r.h);
@@ -298,19 +342,22 @@ function pontoMusica() {
 async function tocar() {
   if (!video) return;
   if (video.currentTime < e.ini || video.currentTime >= e.fim - 0.05) video.currentTime = e.ini;
-  tocando = true;
+  tocando = true; rodando = false;
   document.body.classList.add('tocando'); $('tocar').setAttribute('aria-label', 'Pausar');
   volumes();
   if (som) { som.currentTime = pontoMusica(); som.play().catch(() => {}); }
   const v = video;
   try { await v.play(); } catch { if (v === video) parar(); return; }
+  if (v !== video || !tocando) return;
+  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => { rodando = true; }); else rodando = true;
   passo();
 }
 
 function parar() {
   tocando = false;
   document.body.classList.remove('tocando'); $('tocar').setAttribute('aria-label', 'Tocar');
-  video?.pause(); som?.pause();
+  if (video && !video.paused) { video.pause(); lerQuadro(video.currentTime); }
+  som?.pause();
 }
 
 function passo() {
@@ -332,6 +379,7 @@ function irPara(t) {
   video.currentTime = limitar(t, 0, Math.max(0, e.dur - 0.01));
   if (som && tocando) som.currentTime = pontoMusica();
   mostrarAgulha(video.currentTime);
+  lerQuadro(video.currentTime);
 }
 
 function mostrarAgulha(t = video.currentTime) { $('agulha').style.left = `${limitar(t / e.dur, 0, 1) * 100}%`; }
@@ -508,17 +556,47 @@ addEventListener('drop', (ev) => { ev.preventDefault(); document.body.classList.
 addEventListener('beforeunload', (ev) => { if (mexeu) ev.preventDefault(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) parar(); });
 new ResizeObserver(redesenhar).observe($('palco'));
+
+/* ---------- Teclado do celular ---------- */
+
+// Alguns navegadores encolhem a página quando o teclado abre, outros põem ele por cima.
+// Aqui a tela segue sempre a parte visível, e escrevendo só fica o que importa.
+const vista = window.visualViewport;
+let altura = 0, largura = 0;
+function ajustar() {
+  const h = vista ? vista.height * vista.scale : innerHeight;
+  const escrevendo = document.activeElement === $('t-texto');
+  if (innerWidth !== largura) { largura = innerWidth; altura = h; }
+  altura = Math.max(altura, h);
+  const teclado = escrevendo && h < altura - 120 && matchMedia('(max-width: 799px)').matches;
+  document.body.classList.toggle('digitando', teclado);
+  if (!vista || vista.scale > 1.01) return; // com zoom, não mexe
+  document.body.style.height = `${h}px`;
+  document.body.style.top = `${vista.offsetTop}px`;
+  redesenhar();
+}
+vista?.addEventListener('resize', ajustar);
+vista?.addEventListener('scroll', ajustar);
+addEventListener('resize', ajustar);
+ajustar();
+// ao sair do campo o teclado ainda está fechando: a medida cheia vem no próximo resize
+$('t-texto').addEventListener('blur', () => document.body.classList.remove('digitando'));
+$('pronto').addEventListener('click', () => $('t-texto').blur());
+$('pronto').addEventListener('pointerdown', (ev) => ev.preventDefault());
 for (const f of ['800 20px Onest', '400 20px Anton']) document.fonts.load(f).then(redesenhar, () => {});
 
 /* ---------- Salvar ---------- */
 
 let resultado = null, controle = null;
+let volta = null; // endereço que recebe o arquivo pronto, quando o editor abriu por um link
 
-function janela(titulo, texto, { barra = false, pronto = false, fechar: rotulo }) {
+function janela(titulo, texto, { barra = false, pronto = false, voltar = false, fechar: rotulo }) {
   $('j-titulo').textContent = titulo; $('j-texto').textContent = texto;
   $('j-barra').hidden = !barra; $('j-barra').value = 0;
   $('j-baixar').hidden = !pronto;
   $('j-compartilhar').hidden = !(pronto && navigator.canShare?.({ files: [resultado.arquivo] }));
+  $('j-mandar').hidden = !(pronto && volta); $('j-voltar').hidden = !voltar;
+  $('janela').classList.toggle('do-link', !!volta);
   $('j-fechar').textContent = rotulo;
   if (!$('janela').open) $('janela').showModal();
 }
@@ -544,7 +622,8 @@ clique('salvar', async () => {
     const nome = `${arquivo.name.replace(/\.[^.]+$/, '') || 'arquivo'}-editado.${r.ext}`;
     resultado = { arquivo: new File([r.blob], nome, { type: r.blob.type }), url: URL.createObjectURL(r.blob) };
     $('j-baixar').href = resultado.url; $('j-baixar').download = nome;
-    janela('Pronto', `${r.W} × ${r.H}, ${tamanho(r.blob.size)}. ${r.aviso || ''}`.trim(), { pronto: true, fechar: 'Continuar editando' });
+    resultado.texto = `${r.W} × ${r.H}, ${tamanho(r.blob.size)}. ${r.aviso || ''}`.trim();
+    mostrarPronto();
   } catch (err) {
     if (err instanceof Cancelado || sinal.aborted) $('janela').close();
     else {
@@ -553,6 +632,53 @@ clique('salvar', async () => {
     }
   } finally { controle = null; acesa?.release().catch(() => {}); }
 });
+function mostrarPronto(texto = resultado.texto) { janela('Pronto', texto, { pronto: true, fechar: 'Continuar editando' }); }
+
+/** Devolve o arquivo pra quem mandou o link. Resolve com o status HTTP (0 se a internet falhar). */
+function enviar(destino, f, sinal, progresso) {
+  return new Promise((ok, ruim) => {
+    const x = new XMLHttpRequest(); // o fetch não diz quanto já subiu
+    x.open('POST', destino);
+    x.setRequestHeader('content-type', f.type);
+    x.upload.onprogress = (ev) => { if (ev.lengthComputable) progresso(ev.loaded / ev.total); };
+    x.onload = () => ok(x.status);
+    x.onerror = () => ok(0);
+    x.onabort = () => ruim(new Cancelado());
+    sinal.addEventListener('abort', () => x.abort());
+    x.send(f);
+  });
+}
+
+async function mandar(como) {
+  if (controle) return;
+  controle = new AbortController();
+  janela('Mandando…', 'Deixe esta tela aberta até terminar.', { barra: true, fechar: 'Cancelar' });
+  try {
+    const status = await enviar(`${volta}/${como}`, resultado.arquivo, controle.signal, (p) => { $('j-barra').value = p; });
+    if (status === 200) {
+      mexeu = false;
+      const celular = matchMedia('(pointer: coarse)').matches;
+      janela('Enviado', celular ? 'Já vai aparecer na conversa.' : 'Já vai aparecer na conversa. Pode fechar esta aba.', { voltar: celular, fechar: 'Continuar editando' });
+      if (celular) voltarProApp(); else window.close(); // o navegador só fecha abas que vieram de um link
+    } else {
+      mostrarPronto(status === 404 ? 'O link venceu e não deu pra mandar. Baixe ou compartilhe o arquivo.'
+        : status === 413 ? 'O arquivo passou de 64 MB e não dá pra mandar por aqui. Corte um trecho menor.'
+          : status === 429 ? 'Já tem um envio andando, ou esse link chegou no limite. Espere um pouco ou baixe o arquivo.'
+            : 'Não consegui mandar. Confira a internet e tente de novo.');
+    }
+  } catch { mostrarPronto(); } finally { controle = null; }
+}
+
+/** Abre o WhatsApp e, quando ele aparecer, fecha esta aba. */
+function voltarProApp() {
+  const escondeu = () => { if (document.hidden) { clearTimeout(plano); document.removeEventListener('visibilitychange', escondeu); window.close(); } };
+  document.addEventListener('visibilitychange', escondeu);
+  const plano = setTimeout(() => { if (!document.hidden) location.href = 'whatsapp://send'; }, 1500); // nem toda versão conhece o primeiro
+  location.href = 'whatsapp://app';
+}
+clique('j-midia', () => mandar('midia'));
+clique('j-fig', () => mandar('fig'));
+clique('j-voltar', voltarProApp);
 clique('j-baixar', () => { mexeu = false; });
 clique('j-compartilhar', async () => {
   try { await navigator.share({ files: [resultado.arquivo] }); mexeu = false; } catch (err) {
@@ -564,3 +690,45 @@ const sair = () => {
 };
 clique('j-fechar', sair);
 $('janela').addEventListener('cancel', (ev) => { ev.preventDefault(); sair(); });
+
+/* ---------- Abrir por link ---------- */
+
+// editor/#a=<túnel>.<código>: o arquivo vem de um endereço temporário. O que fica depois
+// do # não é enviado pro servidor do site.
+async function abrirDoLink() {
+  const m = location.hash.match(/^#a=([a-z0-9-]{3,80})\.([\w-]{20,64})$/);
+  if (!m) return;
+  const minha = ++vez;
+  $('erro').textContent = '';
+  const botao = $('abrir');
+  botao.disabled = true; botao.textContent = 'Carregando…';
+  let f = null, expirou = false;
+  // o endereço é novo e pode levar alguns segundos pra existir em toda a internet
+  for (let i = 0; i < 8 && !f && !expirou && minha === vez; i++) {
+    if (i) await new Promise((ok) => setTimeout(ok, 1500 + i * 500));
+    try {
+      const res = await fetch(`https://${m[1]}.trycloudflare.com/${m[2]}`, { cache: 'no-store', referrerPolicy: 'no-referrer', credentials: 'omit' });
+      if (res.status === 404) { expirou = true; break; }
+      if (!res.ok) continue;
+      const tipo = (res.headers.get('content-type') || '').split(';')[0], total = Number(res.headers.get('content-length')) || 0;
+      if (!/^(image|video)\//.test(tipo)) { expirou = true; break; }
+      const partes = [];
+      let veio = 0;
+      const leitor = res.body.getReader();
+      for (;;) {
+        const { value, done } = await leitor.read();
+        if (done) break;
+        partes.push(value); veio += value.length;
+        if (total) botao.textContent = `Carregando… ${Math.min(99, Math.floor(veio / total * 100))}%`;
+      }
+      if (total && veio < total) continue;
+      f = new File(partes, `${tipo.startsWith('video') ? 'video' : 'foto'}.${tipo.split('/')[1].replace('jpeg', 'jpg')}`, { type: tipo });
+    } catch { /* tenta de novo */ }
+  }
+  if (minha !== vez) return;
+  botao.disabled = false; botao.textContent = 'Escolher vídeo ou foto';
+  if (f) { volta = `https://${m[1]}.trycloudflare.com/${m[2]}`; await abrir(f); }
+  else $('erro').textContent = expirou ? 'Esse link já venceu. Peça outro ou escolha um arquivo.' : 'Não consegui carregar o arquivo desse link. Confira a internet e recarregue a página.';
+}
+addEventListener('hashchange', abrirDoLink);
+abrirDoLink();

@@ -2,7 +2,7 @@
 @font-face { font-family: Anton; src: url(../assets/fontes/anton.woff2) format("woff2"); font-display: swap; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
-body { display: flex; flex-direction: column; height: 100dvh; background: var(--tinta); color: #fff; overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; inset: 0 0 auto; display: flex; flex-direction: column; height: 100dvh; background: var(--tinta); color: #fff; overflow: hidden; overscroll-behavior: none; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
 
@@ -23,6 +23,7 @@ button { cursor: pointer; border: 0; background: none; touch-action: manipulatio
 .inicio { flex: 1; display: grid; place-items: center; padding: 20px 20px 12vh; text-align: center; overflow: auto; }
 .inicio .texto p { margin-inline: auto; max-width: 28em; }
 .inicio .botao { border: 0; }
+.inicio .botao:disabled { opacity: .85; font-variant-numeric: tabular-nums; }
 .vazio.solta::after { content: "Solte aqui"; position: fixed; inset: 16px; display: grid; place-items: center; border: 4px dashed #fff; border-radius: 24px; background: rgb(17 27 177 / .85); font-size: 32px; font-weight: 750; }
 .erro { color: #ffd98a; font-weight: 600; }
 .erro:empty { display: none; }
@@ -92,10 +93,25 @@ progress::-webkit-progress-bar { background: var(--claro); }
 progress::-webkit-progress-value { background: var(--azul); }
 progress::-moz-progress-bar { background: var(--azul); }
 .j-acoes { display: grid; gap: 10px; margin-top: 20px; }
+.j-mandar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.j-mandar[hidden] { display: none; }
+.j-mandar p { grid-column: 1 / -1; font-weight: 600; color: var(--tinta); }
+.j-mandar button { display: grid; justify-items: center; gap: 6px; padding: 16px 8px 14px; border-radius: 16px; background: var(--azul); color: #fff; font-size: 17px; font-weight: 700; }
+.j-mandar svg { width: 34px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#j-voltar { margin-top: 20px; }
+#j-voltar[hidden] { display: none; }
+.do-link .j-acoes .botao-azul { background: var(--claro); color: var(--tinta); }
 dialog .chip { background: var(--claro); min-height: 48px; }
 
-/* Com o teclado aberto sobra pouco espaço: as abas e o tempo dão lugar à prévia. */
-@media (max-height: 480px) and (max-width: 799px) { .abas, .tempo { display: none; } .painel { max-height: 50dvh; } }
+/* Escrevendo, com o teclado aberto: só a prévia, o campo e as opções do texto. */
+#pronto { display: none; background: #fff; color: var(--tinta); }
+.digitando #pronto { display: block; }
+.digitando :is(.barra, .tempo, .abas, #outro-texto, #apagar-texto, #opcoes-texto .regua) { display: none; }
+.digitando .painel { max-height: 65%; padding-block: 8px; }
+.digitando #opcoes-texto { gap: 6px; }
+
+/* O <video> fica na página (o Android exige), mas quem aparece é a prévia desenhada. */
+.fonte { position: fixed; right: 0; bottom: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }
 
 @media (min-width: 800px) {
   .mesa { display: grid; grid-template: "palco abas" auto "palco painel" 1fr "tempo painel" auto / 1fr 360px; }
