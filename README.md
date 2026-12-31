@@ -2,7 +2,7 @@
 
 Site de ferramentas simples pra usar no navegador, em
 https://nilureshimo.github.io/shimo-hub/. Cada ferramenta tem a própria aba;
-a primeira é o editor de vídeo e foto (`editor/`).
+por enquanto, o editor de vídeo e foto (`editor/`) e o de PDF (`pdf/`).
 
 ## Estrutura
 
@@ -10,8 +10,10 @@ a primeira é o editor de vídeo e foto (`editor/`).
 index.html          página principal
 editor/             editor: editor.js (tela), desenho.js (corte e textos),
                     salvar.js (gera o arquivo)
+pdf/                PDF: pdf.js (tela), folha.js (medidas e desenho da página),
+                    arquivos.js (abre fotos e PDFs), gerar.js (monta o PDF)
 assets/site.css     estilo comum, usado por todas as páginas
-assets/fontes/      Onest e Anton (licença OFL)
+assets/fontes/      Onest e Anton no site; Arimo e Tinos nos textos do PDF (OFL)
 assets/libs/        bibliotecas de terceiros (ver LEIAME.md de lá)
 assets/fundo*.webp  fundo azul de destaque (deitado e em pé, pro celular)
 assets/previa.jpg   imagem que aparece quando o link é compartilhado
