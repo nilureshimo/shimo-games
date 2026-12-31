@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob: https://*.trycloudflare.com; object-src 'none'; base-uri 'self'">
   <title>Editor de vídeo e foto | Shimo Hub</title>
   <meta name="description" content="Corte, escreva e troque a música de vídeos e fotos direto no navegador. O arquivo não sai do seu aparelho.">
+  <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#10143a">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
@@ -18,8 +19,8 @@
   <link rel="icon" href="../assets/icone.svg?v=3" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/icone-192.png?v=3">
   <link rel="stylesheet" href="../assets/site.css?v=4">
-  <link rel="stylesheet" href="editor.css?v=1">
-  <script type="module" src="editor.js?v=1"></script>
+  <link rel="stylesheet" href="editor.css?v=2">
+  <script type="module" src="editor.js?v=2"></script>
 </head>
 <body class="vazio">
   <header class="barra">
@@ -72,6 +73,7 @@
         <div id="opcoes-texto" hidden>
           <div class="junto">
             <textarea id="t-texto" rows="1" aria-label="Texto" placeholder="Escreva aqui"></textarea>
+            <button type="button" id="pronto" class="chip">Pronto</button>
             <button type="button" id="outro-texto" class="chip">Outro</button>
             <button type="button" id="apagar-texto" class="chip">Apagar</button>
           </div>
@@ -110,6 +112,12 @@
     <h2 id="j-titulo"></h2>
     <p id="j-texto"></p>
     <progress id="j-barra" max="1" value="0" aria-label="Progresso"></progress>
+    <div id="j-mandar" class="j-mandar" hidden>
+      <p id="j-como">Mandar na conversa como</p>
+      <button type="button" id="j-midia"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M4 18l5.5-5 3.5 3 3-2.5 4.5 4"/></svg>Mídia</button>
+      <button type="button" id="j-fig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 21H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v6zM13 21v-4a4 4 0 0 1 4-4h4M8.5 9v.5M15 9v.5M8 13.5c1 1 2.2 1.5 3.5 1.5"/></svg>Figurinha</button>
+    </div>
+    <button type="button" id="j-voltar" class="botao-azul" hidden>Voltar pro WhatsApp</button>
     <div class="j-acoes">
       <button type="button" id="j-compartilhar" class="botao-azul">Compartilhar</button>
       <a id="j-baixar" class="botao-azul">Baixar</a>
