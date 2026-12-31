@@ -3,57 +3,163 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://api.github.com; object-src 'none'; base-uri 'self'">
-  <title>Shimo</title>
-  <meta name="description" content="Apps da Shimo: Shimo Games e Shimo Flux.">
-  <meta name="theme-color" content="#000000">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'">
+  <title>Shimo: as ferramentas do Shimo Bot</title>
+  <meta name="description" content="O site do Shimo Bot. Você manda o comando no WhatsApp e termina aqui, na ferramenta certa, direto no navegador.">
+  <meta name="theme-color" content="#2340f5">
   <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
   <meta property="og:site_name" content="Shimo">
-  <meta property="og:title" content="Shimo">
-  <meta property="og:description" content="Apps da Shimo: Shimo Games e Shimo Flux.">
+  <meta property="og:title" content="Shimo: as ferramentas do Shimo Bot">
+  <meta property="og:description" content="Você manda o comando no WhatsApp e termina aqui, direto no navegador.">
   <meta property="og:url" content="https://nilureshimo.github.io/shimo-hub/">
-  <meta property="og:image" content="https://nilureshimo.github.io/shimo-hub/assets/icone.svg?v=20261227g">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Shimo">
-  <meta name="twitter:description" content="Apps da Shimo: Shimo Games e Shimo Flux.">
-  <meta name="twitter:image" content="https://nilureshimo.github.io/shimo-hub/assets/icone.svg?v=20261227g">
-  <link rel="icon" href="assets/icone.svg?v=20261227g" type="image/svg+xml">
-  <style>a{color:inherit;text-decoration:none}.barra{display:flex;justify-content:space-between;align-items:center;gap:16px}.barra-nav{display:flex;gap:18px}</style>
-<link rel="stylesheet" href="assets/hub.css?v=20261228b">
-  <script src="assets/hub.js?v=20261228b" defer></script>
+  <meta property="og:image" content="https://nilureshimo.github.io/shimo-hub/assets/previa.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icone-192.png">
+  <link rel="preload" href="assets/fontes/onest.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
-  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
-  <div class="fundo" aria-hidden="true">
-    <div class="fundo-grade"></div>
-    <div class="fundo-brilho"></div>
-    <canvas id="particulas"></canvas>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <div class="capa">
+    <header class="topo faixa">
+      <a class="logo" href="./" aria-label="Shimo, página inicial">
+        <svg viewBox="0 0 24 10" aria-hidden="true"><path fill="currentColor" d="M0 0h4v2h-4zM0 2h1v2h-1zM0 4h4v2h-4zM3 6h1v2h-1zM0 8h4v2h-4zM5 0h1v2h-1zM8 0h1v2h-1zM5 2h1v2h-1zM8 2h1v2h-1zM5 4h4v2h-4zM5 6h1v2h-1zM8 6h1v2h-1zM5 8h1v2h-1zM8 8h1v2h-1zM10 0h3v2h-3zM11 2h1v2h-1zM11 4h1v2h-1zM11 6h1v2h-1zM10 8h3v2h-3zM14 0h1v2h-1zM18 0h1v2h-1zM14 2h2v2h-2zM17 2h2v2h-2zM14 4h1v2h-1zM16 4h1v2h-1zM18 4h1v2h-1zM14 6h1v2h-1zM18 6h1v2h-1zM14 8h1v2h-1zM18 8h1v2h-1zM20 0h4v2h-4zM20 2h1v2h-1zM23 2h1v2h-1zM20 4h1v2h-1zM23 4h1v2h-1zM20 6h1v2h-1zM23 6h1v2h-1zM20 8h4v2h-4z"/></svg>
+      </a>
+      <nav aria-label="Principal"><a href="#ferramentas">Ferramentas</a></nav>
+    </header>
+
+    <main id="conteudo" class="abertura faixa">
+      <div class="texto">
+        <h1>As ferramentas do Shimo Bot, no navegador</h1>
+        <p>Você manda o comando no WhatsApp e termina aqui, na ferramenta certa. Sem instalar nada.</p>
+        <a class="botao" href="#como">Como funciona</a>
+      </div>
+
+      <svg class="cena" viewBox="0 0 480 392" role="img" aria-label="Um vídeo de um gato sendo recortado em quadrado para virar figurinha">
+        <defs>
+          <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8f6b"/><stop offset="1" stop-color="#ffc9a3"/></linearGradient>
+          <clipPath id="quadro"><rect y="44" width="480" height="270" rx="18"/></clipPath>
+          <clipPath id="corte"><rect x="118" y="58" width="242" height="242"/></clipPath>
+          <path id="silhueta" d="M150 330C146 292 158 272 170 262C156 240 154 214 158 190L160 128C161 117 172 114 180 121L208 146C228 139 250 139 270 146L298 121C306 114 317 117 318 128L320 190C324 214 322 240 308 262C320 272 332 292 328 330Z"/>
+          <clipPath id="dentro"><use href="#silhueta"/></clipPath>
+          <g id="fundo">
+            <rect y="44" width="480" height="270" fill="url(#ceu)"/>
+            <circle cx="418" cy="118" r="30" fill="#fff1dc"/>
+            <path d="M0 236C70 190 130 206 196 232S350 262 480 204V314H0Z" fill="#e2657a"/>
+            <path d="M0 276C90 244 170 262 250 278S410 282 480 256V314H0Z" fill="#a63d6c"/>
+          </g>
+          <g id="gato">
+            <use href="#silhueta" fill="#ffc42e"/>
+            <g clip-path="url(#dentro)">
+              <path d="M262 110H340V340H276C300 290 306 210 262 110Z" fill="#f2a516"/>
+              <path d="M172 134L194 154L172 176ZM306 134L284 154L306 176Z" fill="#d9705a"/>
+              <path d="M226 140H252L246 172Q239 178 232 172ZM200 143L214 141L214 160Q208 164 204 158ZM278 143L264 141L264 160Q270 164 274 158Z" fill="#c97a0c"/>
+              <ellipse cx="239" cy="232" rx="42" ry="29" fill="#fff6e0"/>
+              <path d="M196 340C196 290 212 274 239 274S282 290 282 340Z" fill="#fff6e0"/>
+            </g>
+            <g fill="none" stroke="#2a1530" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M182 204Q195 189 208 204M270 204Q283 189 296 204"/>
+              <path d="M239 226V233Q230 246 219 239M239 233Q248 246 259 239" stroke-width="5"/>
+              <path d="M176 226L150 221M177 238L152 242M302 226L328 221M301 238L326 242" stroke-width="3.5"/>
+            </g>
+            <path d="M230 218H248Q247 228 239 229Q231 228 230 218Z" fill="#d9503f"/>
+          </g>
+        </defs>
+
+        <rect y="52" width="480" height="270" rx="18" fill="#1228b4"/>
+        <g clip-path="url(#quadro)">
+          <use href="#fundo"/><use href="#gato"/>
+          <rect y="44" width="480" height="270" fill="#2a0f4a" opacity=".6"/>
+          <g clip-path="url(#corte)">
+            <use href="#fundo"/>
+            <use href="#silhueta" fill="#fff" stroke="#fff" stroke-width="18" stroke-linejoin="round"/>
+            <use href="#gato"/>
+          </g>
+        </g>
+        <g fill="none" stroke="#fff">
+          <rect x="118" y="58" width="242" height="242" stroke-width="2"/>
+          <path d="M116 88V56H148M330 56H362V88M362 270V302H330M148 302H116V270" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+
+        <g>
+          <rect y="338" width="480" height="54" rx="14" fill="#1228b4"/>
+          <g fill="#ff9d78"><rect x="10" y="346" width="54" height="38" rx="5" opacity=".4"/><rect x="68" y="346" width="54" height="38"/><rect x="126" y="346" width="54" height="38"/><rect x="184" y="346" width="54" height="38"/><rect x="242" y="346" width="54" height="38"/><rect x="300" y="346" width="54" height="38"/><rect x="358" y="346" width="54" height="38" opacity=".4"/><rect x="416" y="346" width="54" height="38" rx="5" opacity=".4"/></g>
+          <g fill="#ffc42e"><path id="mini" d="M84 384V358L91 364H99L106 358V384Z"/><use href="#mini" x="58"/><use href="#mini" x="116"/><use href="#mini" x="174"/><use href="#mini" x="232"/></g>
+          <rect x="66" y="343" width="290" height="44" rx="8" fill="none" stroke="#fff" stroke-width="4"/>
+          <rect x="58" y="343" width="14" height="44" rx="6" fill="#fff"/><rect x="350" y="343" width="14" height="44" rx="6" fill="#fff"/>
+          <path d="M65 358V372M357 358V372" stroke="#2340f5" stroke-width="3" stroke-linecap="round"/>
+          <path d="M214 336V394" stroke="#ffc42e" stroke-width="4" stroke-linecap="round"/>
+        </g>
+
+        <g>
+          <path d="M392 8H462Q480 8 480 26V56Q480 62 474 62H392Q374 62 374 44V26Q374 8 392 8Z" fill="#fff"/>
+          <text x="427" y="43" text-anchor="middle" font-size="25" font-weight="700" fill="#10143a">!f edit</text>
+        </g>
+      </svg>
+    </main>
   </div>
-  <header class="barra">
-    <a class="barra-marca" href="index.html">Shimo</a>
-    <nav class="barra-nav" aria-label="Produtos"><a href="index.html" class="atual" aria-current="page">Início</a><a href="games.html">Games</a><a href="flux.html">Flux</a></nav>
-  </header>
-  <main id="conteudo" class="pagina">
-    <section class="hero">
-      <p class="marca">Shimo</p>
-      <h1>Apps feitos<br>pra turma.</h1>
-      <p class="frase">Jogos pra desafiar os amigos e ferramentas diretas, sem enrolação — direto no celular.</p>
-    </section>
-    <section class="produtos" aria-label="Produtos">
-      <a class="cartao" href="games.html">
-        <img class="simbolo" src="assets/controle.svg?v=20261227g" alt="" width="512" height="512">
-        <h2>Shimo Games</h2>
-        <p class="descricao">Xadrez, damas, batalha naval e cobrinha pra jogar com amigos.</p>
-        <span class="cartao-link">Conhecer e baixar →</span>
-      </a>
-      <a class="cartao" href="flux.html">
-        <img class="simbolo simbolo-flux" src="assets/icone-flux.svg?v=20261227g" alt="" width="512" height="512">
-        <h2>Shimo Flux</h2>
-        <p class="descricao">Um baixador pra baixar de tudo, de qualquer link.</p>
-        <span class="cartao-link">Em breve →</span>
-      </a>
-    </section>
-  </main>
-  <footer class="rodape"><p>Shimo</p></footer>
+
+  <section id="como" class="faixa como">
+    <h2>Começa na conversa, termina aqui</h2>
+    <ol>
+      <li>
+        <p class="balao meu">!f edit <span>+ vídeo ou link</span></p>
+        <div><h3>Mande o comando</h3><p>No WhatsApp, junto com o vídeo ou o link que você quer usar.</p></div>
+      </li>
+      <li>
+        <p class="balao bot">Abrir o editor</p>
+        <div><h3>Toque no link</h3><p>O bot carrega o arquivo e responde com um link direto pra ferramenta daquele comando.</p></div>
+      </li>
+      <li>
+        <p class="balao fim">Figurinha pronta</p>
+        <div><h3>Deixe do seu jeito</h3><p>Escolha o recorte, ajuste o que quiser e finalize pelo próprio celular.</p></div>
+      </li>
+    </ol>
+  </section>
+
+  <section id="ferramentas" class="ferramentas">
+    <div class="faixa">
+      <h2>Ferramentas</h2>
+      <p class="intro">Cada ferramenta tem a própria aba e o próprio comando no bot. O editor de figurinha é a primeira.</p>
+      <!--
+        Nova ferramenta: crie a pasta dela (ex.: figurinha/index.html) e copie um <li> aqui.
+        Quando estiver no ar, troque o <div class="ferramenta"> por <a class="ferramenta" href="figurinha/">
+        e tire o "Em construção".
+      -->
+      <ul>
+        <li>
+          <div class="ferramenta">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 6V44H58M6 20H44V58" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div>
+              <h3>Editor de figurinha</h3>
+              <p>Recorte na posição certa, escolha o trecho do vídeo e monte a figurinha.</p>
+            </div>
+            <p class="dados"><code>!f edit</code><span>Em construção</span></p>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="faixa hoje">
+    <h2>O que o bot já faz no WhatsApp</h2>
+    <dl>
+      <div><dt><code>!f</code></dt><dd><strong>Figurinha</strong> de foto, vídeo ou link.</dd></div>
+      <div><dt><code>!fs</code></dt><dd><strong>Figurinha com som</strong> de vídeo ou link.</dd></div>
+      <div><dt><code>!m</code></dt><dd><strong>Menu</strong> com todos os comandos.</dd></div>
+    </dl>
+  </section>
+
+  <footer>
+    <div class="faixa">
+      <svg viewBox="0 0 24 10" role="img" aria-label="Shimo"><path fill="currentColor" d="M0 0h4v2h-4zM0 2h1v2h-1zM0 4h4v2h-4zM3 6h1v2h-1zM0 8h4v2h-4zM5 0h1v2h-1zM8 0h1v2h-1zM5 2h1v2h-1zM8 2h1v2h-1zM5 4h4v2h-4zM5 6h1v2h-1zM8 6h1v2h-1zM5 8h1v2h-1zM8 8h1v2h-1zM10 0h3v2h-3zM11 2h1v2h-1zM11 4h1v2h-1zM11 6h1v2h-1zM10 8h3v2h-3zM14 0h1v2h-1zM18 0h1v2h-1zM14 2h2v2h-2zM17 2h2v2h-2zM14 4h1v2h-1zM16 4h1v2h-1zM18 4h1v2h-1zM14 6h1v2h-1zM18 6h1v2h-1zM14 8h1v2h-1zM18 8h1v2h-1zM20 0h4v2h-4zM20 2h1v2h-1zM23 2h1v2h-1zM20 4h1v2h-1zM23 4h1v2h-1zM20 6h1v2h-1zM23 6h1v2h-1zM20 8h4v2h-4z"/></svg>
+      <p>Feito por nilureshimo</p>
+    </div>
+  </footer>
 </body>
 </html>
