@@ -90,7 +90,7 @@ function pintarTexto(ctx, t, W, H) {
   ctx.restore();
 }
 
-/** Resultado final em W x H, a partir do canto (0, 0). */
+/** Resultado final em W x H, a partir do canto (0, 0). Sem `img`, só os textos. */
 export function pintar(ctx, img, e, W, H) {
   const c = e.corte;
   const w = W / c.w, h = H / c.h;
@@ -98,7 +98,7 @@ export function pintar(ctx, img, e, W, H) {
   ctx.beginPath();
   ctx.rect(0, 0, W, H);
   ctx.clip();
-  pintarQuadro(ctx, img, e.giro, -c.x * w, -c.y * h, w, h);
+  if (img) pintarQuadro(ctx, img, e.giro, -c.x * w, -c.y * h, w, h);
   for (const t of e.textos) pintarTexto(ctx, t, W, H);
   ctx.restore();
 }
