@@ -1,10 +1,8 @@
-# Shimo
+# Shimo Hub
 
-O site do Shimo Bot, em https://nilureshimo.github.io/shimo-hub/.
-
-A ideia: a pessoa manda o comando no WhatsApp (ex.: `!f edit` com um vídeo ou
-link) e o bot responde com um link direto pra aba daquela ferramenta.
-Por enquanto só existe a página principal.
+Site de ferramentas simples pra usar no navegador, em
+https://nilureshimo.github.io/shimo-hub/. Cada ferramenta tem a própria aba;
+a primeira será o editor de vídeo e foto. Por enquanto só existe a página principal.
 
 ## Estrutura
 
@@ -21,8 +19,8 @@ Não tem build: o GitHub Pages publica a `main` como está.
 
 ## Criar uma ferramenta
 
-1. Crie a pasta dela com um `index.html` (ex.: `figurinha/index.html`). O
-   endereço fica `/shimo-hub/figurinha/`, que é o link que o comando manda.
+1. Crie a pasta dela com um `index.html` (ex.: `editor/index.html`). O
+   endereço fica `/shimo-hub/editor/`.
 2. Use `../assets/site.css` pra manter o mesmo visual.
 3. Adicione um item na lista de ferramentas do `index.html`.
 
