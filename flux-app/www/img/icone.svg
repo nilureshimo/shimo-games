@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="titulo">
-  <title id="titulo">Shimo Flux</title>
-  <!-- Seta branca com corte diagonal completo, fundo preto solido. -->
-  <rect width="512" height="512" fill="#000"/>
-  <defs><mask id="corte"><rect width="512" height="512" fill="#fff"/><polygon points="80,296 432,156 432,183 80,324" fill="#000"/></mask></defs>
-  <g mask="url(#corte)" fill="#fff"><polygon points="216,144 296,108 296,238 360,238 256,342 152,238 216,238"/><polygon points="170,382 360,382 342,422 152,422"/></g>
-</svg>
