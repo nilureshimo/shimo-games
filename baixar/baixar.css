@@ -1,0 +1,33 @@
+/* a página não rola (editor.css): quem rola é o conteúdo */
+.baixar { flex: 1; min-height: 0; overflow-y: auto; padding: 5dvh max(20px, 50% - 290px) 40px; }
+.baixar .erro { margin-top: 14px; }
+.busca { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.busca input { flex: 1 1 200px; height: 56px; padding: 0 18px; border: 0; border-radius: 14px; background: #fff; color: var(--tinta); font-size: 17px; }
+.busca input::placeholder { color: var(--suave); }
+.busca button { min-height: 56px; padding: 0 22px; border-radius: 14px; font-weight: 700; }
+#colar { background: rgb(16 20 58 / .55); }
+#ver { flex: 1 0 100%; background: var(--tinta); }
+.busca button:disabled { opacity: .7; }
+.sem-acesso .busca { display: none; }
+
+.achou .texto, .achou .busca { display: none; }
+
+.achado { padding: 18px; border-radius: 22px; background: #fff; color: var(--tinta); }
+.capa-video { display: flex; gap: 14px; align-items: center; }
+.capa-video img { flex: none; width: 116px; height: 88px; object-fit: cover; border-radius: 12px; background: var(--tinta); }
+.capa-video h2 { font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.achado p { color: var(--suave); }
+#opcoes, #andamento, #pronto { display: grid; gap: 14px; margin-top: 16px; }
+.partes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.achado label { position: relative; display: grid; justify-items: center; align-content: center; min-height: 48px; padding: 8px 14px; border: 2px solid var(--claro); border-radius: 14px; background: var(--claro); font-weight: 700; cursor: pointer; }
+.achado label:has(:checked) { border-color: var(--azul); background: #fff; color: var(--azul); }
+.achado label:has(:focus-visible) { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+.achado label input { position: absolute; opacity: 0; pointer-events: none; }
+.achado label span { font-size: 14px; font-weight: 600; opacity: .8; }
+.qualidades { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.qualidades:empty { display: none; }
+.achado .chip { background: var(--claro); }
+.achado .j-principais, .achado progress { margin-top: 0; }
+.achado svg { width: 34px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.achado progress:indeterminate { opacity: .6; }
+#novo { width: 100%; margin-top: 14px; background: rgb(16 20 58 / .55); }

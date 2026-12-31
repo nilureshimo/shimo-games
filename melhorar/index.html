@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' blob: https://*.trycloudflare.com; object-src 'none'; base-uri 'self'">
+  <title>Melhorar foto | Shimo Hub</title>
+  <meta name="description" content="Deixe uma foto borrada ou pequena nítida e maior, direto no navegador. A foto não sai do seu aparelho.">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#10143a">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Shimo Hub">
+  <meta property="og:title" content="Melhorar foto">
+  <meta property="og:description" content="Foto borrada ou pequena fica nítida e maior.">
+  <meta property="og:url" content="https://nilureshimo.github.io/shimo-hub/melhorar/">
+  <meta property="og:image" content="https://nilureshimo.github.io/shimo-hub/assets/previa.jpg?v=3">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../assets/icone.svg?v=3" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/icone-192.png?v=3">
+  <link rel="stylesheet" href="../assets/site.css?v=4">
+  <link rel="stylesheet" href="../editor/editor.css?v=3">
+  <link rel="stylesheet" href="melhorar.css?v=1">
+  <script type="module" src="melhorar.js?v=1"></script>
+</head>
+<body class="vazio">
+  <header class="barra">
+    <a class="logo" href="../">SHIMO HUB</a>
+    <div class="acoes"><button type="button" id="trocar" class="leve">Trocar foto</button></div>
+  </header>
+
+  <main id="inicio" class="inicio">
+    <div class="texto">
+      <h1>Melhorar foto</h1>
+      <p>Foto borrada ou pequena fica nítida e maior. Ela não sai do seu aparelho.</p>
+      <button type="button" id="abrir" class="botao">Escolher foto</button>
+      <p id="erro" class="erro" role="alert"></p>
+    </div>
+  </main>
+  <input type="file" id="arquivo" accept="image/*" hidden>
+
+  <main id="mesa" class="mesa" hidden>
+    <div id="palco" class="palco">
+      <div id="quadro" class="quadro"><canvas id="antes"></canvas><canvas id="depois" hidden></canvas></div>
+      <div id="divisor" class="divisor" role="slider" tabindex="0" aria-label="Comparar antes e depois" aria-valuemin="0" aria-valuemax="100" hidden><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span></div>
+      <p class="etiqueta esq" hidden>Antes</p><p class="etiqueta dir" hidden>Depois</p>
+    </div>
+    <div class="painel">
+      <div id="niveis" class="niveis" role="radiogroup" aria-label="Qualidade">
+        <label><input type="radio" name="nivel" value="rapida"><b>Rápida</b><span>Limpa e deixa nítida</span><small></small></label>
+        <label><input type="radio" name="nivel" value="alta" checked><b>Alta</b><span>Mais detalhe e tamanho</span><small></small></label>
+        <label><input type="radio" name="nivel" value="maxima"><b>Máxima</b><span>Refaz os detalhes finos</span><small></small></label>
+      </div>
+      <div id="andamento" class="andamento" hidden>
+        <p id="a-texto" role="status"></p>
+        <progress id="a-barra" max="1" value="0" aria-label="Progresso"></progress>
+        <button type="button" id="cancelar" class="chip">Cancelar</button>
+      </div>
+      <button type="button" id="melhorar" class="botao-azul">Melhorar</button>
+      <p id="falha" class="erro" role="alert"></p>
+    </div>
+  </main>
+
+  <dialog id="janela" aria-labelledby="j-titulo">
+    <h2 id="j-titulo">Pronto</h2>
+    <p id="j-texto"></p>
+    <progress id="j-barra" max="1" value="0" aria-label="Progresso" hidden></progress>
+    <div class="j-principais">
+      <a id="j-baixar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10.5l5 5 5-5M4 20h16"/></svg>Salvar no dispositivo</a>
+      <button type="button" id="j-mandar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>Mandar na conversa</button>
+    </div>
+    <div class="j-acoes">
+      <button type="button" id="j-voltar" class="botao-azul" hidden>Voltar pra conversa</button>
+      <button type="button" id="j-compartilhar" class="chip" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7L12 2.5 16.5 7M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Compartilhar</button>
+      <button type="button" id="j-fechar" class="chip">Fechar</button>
+    </div>
+  </dialog>
+  <noscript><p>Esta ferramenta precisa do JavaScript ligado.</p></noscript>
+</body>
+</html>

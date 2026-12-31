@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self' https://*.trycloudflare.com; object-src 'none'; base-uri 'self'">
+  <title>Baixar por link | Shimo Hub</title>
+  <meta name="description" content="Baixe vídeo em MP4 ou som em MP3 a partir de um link.">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#10143a">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Shimo Hub">
+  <meta property="og:title" content="Baixar por link">
+  <meta property="og:description" content="Vídeo em MP4 ou som em MP3, a partir de um link.">
+  <meta property="og:url" content="https://nilureshimo.github.io/shimo-hub/baixar/">
+  <meta property="og:image" content="https://nilureshimo.github.io/shimo-hub/assets/previa.jpg?v=3">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../assets/icone.svg?v=3" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/icone-192.png?v=3">
+  <link rel="stylesheet" href="../assets/site.css?v=4">
+  <link rel="stylesheet" href="../editor/editor.css?v=3">
+  <link rel="stylesheet" href="baixar.css?v=1">
+  <script type="module" src="baixar.js?v=1"></script>
+</head>
+<body class="vazio">
+  <header class="barra"><a class="logo" href="../">SHIMO HUB</a></header>
+
+  <main class="baixar">
+    <div class="texto">
+      <h1>Baixar por link</h1>
+      <p id="intro">Cole o link e escolha vídeo em MP4 ou som em MP3.</p>
+    </div>
+    <form id="busca" class="busca" novalidate>
+      <input id="link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Cole o link aqui" aria-label="Link">
+      <button type="button" id="colar" hidden>Colar</button>
+      <button type="submit" id="ver">Continuar</button>
+    </form>
+    <p id="erro" class="erro" role="alert"></p>
+
+    <section id="achado" class="achado" hidden>
+      <div class="capa-video"><img id="capa" alt="" hidden><div><h2 id="titulo"></h2><p id="dur"></p></div></div>
+      <div id="opcoes">
+        <div id="formatos" class="partes" role="radiogroup" aria-label="Formato">
+          <label><input type="radio" name="formato" value="mp4" checked><b>Vídeo</b><span>MP4</span></label>
+          <label><input type="radio" name="formato" value="mp3"><b>Só o som</b><span>MP3</span></label>
+        </div>
+        <div id="qualidades" class="qualidades" role="radiogroup" aria-label="Qualidade"></div>
+        <button type="button" id="baixar" class="botao-azul">Baixar</button>
+      </div>
+      <div id="andamento" hidden>
+        <p id="a-texto" role="status"></p>
+        <progress id="a-barra" max="1" aria-label="Progresso"></progress>
+        <button type="button" id="cancelar" class="chip">Cancelar</button>
+      </div>
+      <div id="pronto" hidden>
+        <p id="p-texto"></p>
+        <div class="j-principais">
+          <a id="salvar" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10.5l5 5 5-5M4 20h16"/></svg>Salvar no dispositivo</a>
+          <button type="button" id="mandar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>Mandar na conversa</button>
+        </div>
+        <button type="button" id="outra" class="chip">Outra qualidade</button>
+      </div>
+    </section>
+    <button type="button" id="novo" class="chip" hidden>Outro link</button>
+  </main>
+  <noscript><p>Esta ferramenta precisa do JavaScript ligado.</p></noscript>
+</body>
+</html>
