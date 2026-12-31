@@ -151,7 +151,7 @@ export function saida(p, l, r, d, ent, res) {
   const px = new Uint8ClampedArray(l.larg * l.alt * 4);
   for (let y = 0; y < l.alt; y++) for (let x = 0; x < l.larg; x++) {
     const i = (y + l.Y - Y) * w + x + l.X - X, o = (y * l.larg + x) * 4;
-    const m = fica ? 0.85 * suave(0.02, 0.05, fica[i]) : 0;
+    const m = fica ? 0.85 * suave(0.012, 0.032, fica[i]) : 0;
     for (let c = 0; c < 3; c++) px[o + c] = (novo[c][i] * 255) * (1 - m) + (m ? orig[c][i] * m : 0);
     px[o + 3] = alfa ? alfa[i] : 255;
   }
