@@ -12,7 +12,8 @@ Por enquanto só existe a página principal.
 index.html          página principal
 assets/site.css     estilo comum, usado por todas as páginas
 assets/fontes/      fonte Onest (licença OFL)
-assets/previa.png   imagem que aparece quando o link é compartilhado
+assets/fundo*.webp  fundo azul de destaque (deitado e em pé, pro celular)
+assets/previa.jpg   imagem que aparece quando o link é compartilhado
 sw.js               limpa o cache do site antigo em quem já visitou
 ```
 

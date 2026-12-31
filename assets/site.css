@@ -8,8 +8,8 @@
 
 :root {
   color-scheme: light;
-  --azul: #2340f5;
-  --azul-escuro: #1228b4;
+  --azul: #1825f0;
+  --azul-escuro: #111bb1;
   --tinta: #10143a;
   --suave: #4c5175;
   --claro: #e9edff;
@@ -45,7 +45,9 @@ code { font: inherit; font-weight: 700; white-space: nowrap; }
 .pular:focus { left: 12px; top: 12px; z-index: 2; padding: 12px 16px; background: #fff; color: var(--tinta); }
 
 /* Abertura */
-.capa { background: var(--azul); color: #fff; }
+/* Fundo azul de destaque: a foto de nilure, em pé no celular e deitada no resto. */
+.capa { background: var(--azul) url(fundo-celular.webp) center / cover; color: #fff; }
+@media (min-width: 800px) { .capa { background-image: url(fundo.webp); } }
 .topo { display: flex; align-items: center; justify-content: space-between; padding-block: 12px; }
 .topo a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 600; }
 .logo svg { height: 22px; width: auto; }
